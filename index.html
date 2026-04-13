@@ -1,0 +1,2598 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>CosCard Pro — コスプレ名刺メーカー</title>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;700&family=Zen+Kaku+Gothic+New:wght@300;400;500&family=Playfair+Display:ital,wght@0,700;1,400&family=Noto+Sans+JP:wght@300;400;700&family=M+PLUS+Rounded+1c:wght@400;700&family=Sawarabi+Mincho&family=Kosugi+Maru&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{
+  --bg:#0d0b12;--s1:#13101c;--s2:#1c1828;--s3:#252035;
+  --acc:#c77dff;--acc2:#e0aaff;--pink:#ff6b9d;--gold:#ffd166;--cyan:#72efdd;
+  --text:#f0ecf8;--mut:#7a6e99;--brd:rgba(199,125,255,.2);
+  --sb:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Zen Kaku Gothic New',sans-serif}
+body{-webkit-user-select:none;user-select:none}
+#app{display:grid;height:100dvh;width:100vw;grid-template-rows:50px 1fr}
+#topbar{display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--s1);border-bottom:1px solid var(--brd);z-index:50;overflow:hidden;min-height:50px}
+#main{display:grid;grid-template-columns:272px 1fr 258px;height:100%;overflow:hidden}
+/* Sidebars — desktop default */
+#sidebar-l,#sidebar-r{background:var(--s1);overflow-y:auto;overflow-x:hidden}
+#sidebar-l{border-right:1px solid var(--brd)}
+#sidebar-r{border-left:1px solid var(--brd)}
+/* Mobile overrides (must come AFTER desktop rules) */
+@media(max-width:768px){
+  #app{grid-template-rows:48px 1fr auto}
+  #main{grid-template-columns:1fr}
+  #sidebar-l,#sidebar-r{
+    display:none;position:fixed;
+    top:48px;left:0;right:0;bottom:0;
+    z-index:300;background:var(--bg);
+    overflow-y:auto;overflow-x:hidden;
+    padding-bottom:calc(64px + var(--sb));
+  }
+  #sidebar-l.open,#sidebar-r.open{display:block}
+  .d-only{display:none!important}
+  #mobile-nav{display:flex!important}
+}
+@media(min-width:769px){
+  #mobile-nav{display:none!important}
+  .m-only{display:none!important}
+}
+.logo{font-family:'Playfair Display',serif;font-size:15px;background:linear-gradient(135deg,var(--acc2),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;font-weight:700;white-space:nowrap;flex-shrink:0}
+.sep{width:1px;height:20px;background:var(--brd);flex-shrink:0}
+.tbtn{display:inline-flex;align-items:center;gap:4px;padding:5px 9px;border-radius:8px;border:1px solid var(--brd);background:transparent;color:var(--text);font-size:11px;font-family:inherit;cursor:pointer;transition:all .15s;white-space:nowrap;flex-shrink:0;min-height:32px;touch-action:manipulation}
+.tbtn:active{opacity:.75}.tbtn:hover{background:var(--s3);border-color:var(--acc)}
+.tbtn.act{background:var(--s3);border-color:var(--acc);color:var(--acc)}
+.tbtn.pri{background:linear-gradient(135deg,var(--acc),var(--pink));border-color:transparent;font-weight:500}
+.tbtn.grn{background:linear-gradient(135deg,#286028,#189040);border-color:transparent}
+.sp{flex:1}
+.ubtn{width:32px;height:32px;border-radius:8px;border:1px solid var(--brd);background:rgba(255,255,255,.06);color:var(--text);font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation;flex-shrink:0;min-width:32px}
+.ubtn:hover{background:var(--s3)}.ubtn:disabled{opacity:.25;cursor:not-allowed}
+#mobile-nav{display:none;position:fixed;bottom:0;left:0;right:0;height:calc(56px + var(--sb));background:var(--s1);border-top:1px solid var(--brd);z-index:400;align-items:center;justify-content:space-around;padding-bottom:var(--sb)}
+.mnav{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 8px;border-radius:8px;cursor:pointer;font-size:9px;color:var(--mut);border:none;background:transparent;touch-action:manipulation;min-width:48px}
+.mnav .ico{font-size:20px;line-height:1.1}.mnav.act{color:var(--acc)}
+.sec{border-bottom:1px solid var(--brd)}
+.hd{padding:10px 14px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);cursor:pointer;display:flex;align-items:center;justify-content:space-between;user-select:none;min-height:40px;touch-action:manipulation}
+.hd:active{background:var(--s3)}.bd{padding:0 12px 12px}.bd.col{display:none}
+/* Form */
+.lbl{display:block;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut);margin:8px 0 4px}
+input[type=text],input[type=url],select{width:100%;background:rgba(255,255,255,.05);border:1px solid var(--brd);border-radius:8px;padding:8px 11px;color:var(--text);font-family:inherit;font-size:13px;outline:none;transition:border-color .2s;min-height:38px}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 2px rgba(199,125,255,.12)}
+input::placeholder{color:var(--mut);opacity:.4}.select option{background:#1a1628}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+/* Drop */
+.dz{border:2px dashed var(--brd);border-radius:10px;padding:14px;text-align:center;cursor:pointer;transition:all .2s;position:relative;font-size:12px;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px}
+.dz:active,.dz.drag{border-color:var(--acc);background:rgba(199,125,255,.06)}.dz input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+/* Thumbs */
+.tg3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:7px}
+.th2{position:relative;aspect-ratio:1;border-radius:7px;overflow:hidden;cursor:pointer;border:2px solid transparent;transition:border-color .15s}
+.th2 img{width:100%;height:100%;object-fit:cover}.th2.sel{border-color:var(--acc)}
+.th2 .xb{position:absolute;top:2px;right:2px;width:18px;height:18px;background:rgba(0,0,0,.8);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;color:#fff;cursor:pointer}
+/* Shapes */
+.sg{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:5px}
+.sb2{aspect-ratio:1;border-radius:7px;border:1px solid var(--brd);background:rgba(255,255,255,.03);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:15px;transition:all .15s;touch-action:manipulation;min-height:46px}
+.sb2 span{font-size:8px;color:var(--mut)}.sb2:active,.sb2.act{border-color:var(--acc);background:rgba(199,125,255,.14)}
+/* Toggle */
+.tr{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;min-height:32px}
+.tg2{width:36px;height:20px;background:rgba(255,255,255,.1);border-radius:10px;position:relative;cursor:pointer;transition:background .2s;flex-shrink:0;touch-action:manipulation}
+.tg2.on{background:var(--acc)}.tg2::after{content:'';position:absolute;top:2px;left:2px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s}.tg2.on::after{transform:translateX(16px)}
+/* Color */
+.cr{display:flex;align-items:center;gap:7px;margin-bottom:6px;min-height:32px}.cr label{font-size:11px;color:var(--mut);flex:1}
+.sw{width:32px;height:24px;border-radius:6px;border:1px solid var(--brd);cursor:pointer;overflow:hidden;position:relative;flex-shrink:0}
+.sw input[type=color]{position:absolute;inset:-6px;width:calc(100%+12px);height:calc(100%+12px);border:none;cursor:pointer;opacity:0}
+.sw .pv{position:absolute;inset:0;border-radius:5px;pointer-events:none}
+/* Theme */
+.tcg{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:5px}
+.tc{border-radius:9px;height:38px;border:2px solid transparent;cursor:pointer;transition:all .15s;position:relative;overflow:hidden;touch-action:manipulation}
+.tc:active{opacity:.8}.tc.act{border-color:var(--acc)}.tc span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:rgba(255,255,255,.92);text-shadow:0 1px 4px rgba(0,0,0,.9)}
+/* Canvas */
+#cw{background:radial-gradient(ellipse at center,#1a1428 0%,#0d0b12 100%);position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+#cwp{position:relative;box-shadow:0 20px 60px rgba(0,0,0,.8),0 0 40px rgba(199,125,255,.06)}
+#cc{display:block;touch-action:none}
+/* Obj toolbar */
+#ot{position:absolute;top:8px;left:50%;transform:translateX(-50%);display:none;gap:5px;z-index:60;background:rgba(13,11,18,.94);border:1px solid var(--brd);border-radius:12px;padding:5px 8px;backdrop-filter:blur(10px);flex-wrap:wrap;justify-content:center;max-width:95vw}
+#ot.show{display:flex}#ot .tbtn{font-size:10px;padding:4px 7px;min-height:26px}
+/* Zoom */
+#zb{position:absolute;bottom:10px;right:10px;display:flex;gap:4px;z-index:10}
+.zbtn{width:28px;height:28px;border-radius:7px;border:1px solid var(--brd);background:rgba(13,11,18,.9);color:var(--text);font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;touch-action:manipulation}
+#zl{display:flex;align-items:center;padding:0 7px;font-size:10px;color:var(--mut);background:rgba(13,11,18,.9);border:1px solid var(--brd);border-radius:7px}
+/* Layer list */
+.li{display:flex;align-items:center;gap:6px;padding:6px 7px;border-radius:7px;cursor:pointer;font-size:11px;transition:background .15s;margin-bottom:2px;min-height:38px;touch-action:manipulation}
+.li:active{background:var(--s3)}.li.act{background:rgba(199,125,255,.15);color:var(--acc2)}
+.lt{width:24px;height:24px;border-radius:4px;object-fit:cover;flex-shrink:0;background:var(--s3);display:flex;align-items:center;justify-content:center;font-size:9px;color:var(--mut)}
+/* Props */
+.sl{margin-bottom:9px}.slh{display:flex;justify-content:space-between;margin-bottom:3px}
+.slh span:first-child{font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.07em}
+.slh span:last-child{font-size:10px;color:var(--acc2)}
+input[type=range]{width:100%;accent-color:var(--acc);cursor:pointer;height:4px;border-radius:2px}
+/* Font grid */
+.fg{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:4px}
+.fc{padding:7px 6px;border-radius:7px;border:1px solid var(--brd);cursor:pointer;font-size:11px;text-align:center;transition:all .15s;background:rgba(255,255,255,.03);touch-action:manipulation}
+.fc:active,.fc.act{border-color:var(--acc);background:rgba(199,125,255,.12)}
+/* Modals */
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.9);z-index:600;display:none;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.modal-bg.open{display:flex}.mc{background:var(--s2);border:1px solid var(--brd);border-radius:16px;padding:18px;width:360px;max-width:100%}
+.mt{font-family:'Shippori Mincho',serif;font-size:16px;margin-bottom:12px;color:var(--acc2)}
+/* Mask modal */
+#mm{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:600;display:none;flex-direction:column;align-items:center;gap:10px;padding:14px 14px calc(14px + var(--sb)) 14px;overflow-y:auto;overflow-x:hidden}
+#mm.open{display:flex}
+#mcp{position:relative;flex-shrink:0;user-select:none}
+#mc{display:block;border-radius:6px;touch-action:none;max-width:calc(100vw - 28px);max-height:calc(100dvh - 200px)}
+.ph{position:absolute;width:22px;height:22px;border-radius:50%;background:var(--acc);border:3px solid #fff;transform:translate(-50%,-50%);cursor:grab;touch-action:none;box-shadow:0 2px 8px rgba(0,0,0,.6);z-index:5}
+.ph:active{transform:translate(-50%,-50%) scale(1.25)}
+/* BG Remove modal */
+#brm{position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:600;display:none;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow:auto}
+#brm.open{display:flex}
+#brc{display:block;touch-action:none;border-radius:6px;cursor:crosshair;max-width:calc(100vw-28px);max-height:calc(100dvh-220px)}
+/* Print preview */
+#pm{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:600;display:none;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow:auto}
+#pm.open{display:flex}
+#pmsheet{background:#fff;position:relative;box-shadow:0 8px 40px rgba(0,0,0,.6);flex-shrink:0}
+.pm-card{position:absolute;overflow:hidden}.pm-card img{width:100%;height:100%;object-fit:fill;display:block}
+/* Save */
+.ss{display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;border:1px solid var(--brd);margin-bottom:7px;cursor:pointer;min-height:52px;touch-action:manipulation}
+.ss:active{background:rgba(199,125,255,.1)}.sst{width:52px;height:32px;border-radius:4px;object-fit:cover;background:var(--s3);flex-shrink:0}
+/* Toast */
+#toast{position:fixed;bottom:calc(64px + var(--sb));left:50%;transform:translateX(-50%) translateY(16px);opacity:0;background:var(--s2);border:1px solid var(--acc);border-radius:10px;padding:8px 16px;font-size:12px;color:var(--acc2);z-index:700;transition:all .3s;pointer-events:none;white-space:nowrap}
+#toast.show{transform:translateX(-50%) translateY(0);opacity:1}
+.qh{position:fixed;left:-9999px;width:130px;height:130px;background:#fff}
+#pd{display:none}
+@media print{body>*:not(#pd){display:none!important}#pd{display:block!important;position:fixed;inset:0}}
+::-webkit-scrollbar{width:3px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(199,125,255,.3);border-radius:2px}
+/* Orientation toggle */
+.ori-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:8px;border-radius:9px;border:1px solid var(--brd);background:rgba(255,255,255,.04);cursor:pointer;font-size:12px;color:var(--text);transition:all .15s;touch-action:manipulation;margin-bottom:6px}
+.ori-btn.act{border-color:var(--acc);background:rgba(199,125,255,.12);color:var(--acc)}
+.ori-btn:active{opacity:.75}
+</style>
+</head>
+<body>
+<div id="app">
+<div id="topbar">
+  <div class="logo">✦ CosCard</div>
+  <div class="sep d-only"></div>
+  <button class="tbtn act d-only" id="bsel" onclick="setMode('select')">☰</button>
+  <button class="tbtn d-only" id="btxt" onclick="setMode('text')">T テキスト</button>
+  <div class="sep d-only"></div>
+  <select id="ssel" style="width:auto;font-size:11px;padding:4px 7px;min-height:30px" onchange="onSzChg()" class="d-only">
+    <option value="meishi_h">名刺 横 91×55mm</option>
+    <option value="meishi_v">名刺 縦 55×91mm</option>
+    <option value="cheki">チェキ 62×86mm</option>
+    <option value="square">スクエア 62×62mm</option>
+  </select>
+  <div class="sep d-only"></div>
+  <button class="tbtn grn d-only" onclick="openSave('save')">💾 セーブ</button>
+  <button class="tbtn d-only" onclick="openSave('load')">📂 ロード</button>
+  <div class="sp"></div>
+  <button class="ubtn" id="uundo" onclick="undo()" title="元に戻す Ctrl+Z" disabled style="margin-right:2px">↩</button>
+  <button class="ubtn" id="uredo" onclick="redo()" title="やり直す Ctrl+Y" disabled style="margin-right:4px">↪</button>
+  <div class="sep"></div>
+  <button class="tbtn m-only" onclick="openSave('save')" style="font-size:16px;padding:4px 8px">💾</button>
+  <button class="tbtn" onclick="dlPNG()" title="画像を保存" style="font-size:16px;padding:4px 8px">⬇</button>
+  <button class="tbtn" onclick="openPP()" title="印刷プレビュー">🖨 印刷</button>
+  <button class="tbtn pri d-only" onclick="openQM()">🔲 QR</button>
+</div>
+<div id="main">
+
+<!-- LEFT SIDEBAR -->
+<div id="sidebar-l">
+
+  <!-- カードサイズ・向き -->
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">📐 カードサイズ・向き <span>▾</span></div>
+    <div class="bd">
+      <label class="lbl">サイズ選択</label>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button class="ori-btn act" id="sz-mh" onclick="setSZ('meishi_h')">━ 名刺 横</button>
+        <button class="ori-btn" id="sz-mv" onclick="setSZ('meishi_v')">┃ 名刺 縦</button>
+      </div>
+      <div style="display:flex;gap:6px;margin-bottom:8px">
+        <button class="ori-btn" id="sz-ck" onclick="setSZ('cheki')">📸 チェキ</button>
+        <button class="ori-btn" id="sz-sq" onclick="setSZ('square')">⬜ スクエア</button>
+      </div>
+      <div style="font-size:10px;color:var(--mut);text-align:center;margin-top:4px" id="sz-info">91 × 55 mm（横）</div>
+    </div>
+  </div>
+
+  <!-- 写真 -->
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">📷 写真 <span>▾</span></div>
+    <div class="bd">
+      <div class="dz" id="dropz"><input type="file" id="pf" accept="image/*" multiple onchange="onPF(this.files)">
+        <span style="font-size:20px">🌸</span>タップ / ドロップで追加（複数可）</div>
+      <div class="tg3" id="thumbs"></div>
+    </div>
+  </div>
+
+  <!-- 背景透過 -->
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">✂ 背景透過（自動） <span>▾</span></div>
+    <div class="bd">
+      <div style="font-size:10px;color:var(--mut);margin-bottom:8px;line-height:1.5">写真を選択してから「背景透過」を実行。クリック / タップした色を基準に自動で透過します。</div>
+      <button class="tbtn" style="width:100%;margin-bottom:6px" onclick="openBGR()">🪄 背景透過ツールを開く</button>
+      <div class="sl"><div class="slh"><span>透過しきい値</span><span id="brt-lbl">30</span></div>
+        <input type="range" min="5" max="100" step="1" value="30" id="brt-sl"
+          oninput="document.getElementById('brt-lbl').textContent=this.value"></div>
+    </div>
+  </div>
+
+  <!-- 型抜き -->
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">✂ 型抜き <span>▾</span></div>
+    <div class="bd">
+      <div style="font-size:10px;color:var(--mut);margin-bottom:6px">写真を選択してから適用。「自由」で頂点を自由移動できます。</div>
+      <div class="sg" id="shpgrid">
+        <div class="sb2 act" data-s="none"     onclick="pshp(this)">▭<span>なし</span></div>
+        <div class="sb2" data-s="circle"   onclick="pshp(this)">○<span>丸</span></div>
+        <div class="sb2" data-s="heart"    onclick="pshp(this)">♥<span>ハート</span></div>
+        <div class="sb2" data-s="star5"    onclick="pshp(this)">★<span>星5</span></div>
+        <div class="sb2" data-s="triangle" onclick="pshp(this)">▲<span>三角</span></div>
+        <div class="sb2" data-s="diamond"  onclick="pshp(this)">◆<span>菱形</span></div>
+        <div class="sb2" data-s="pentagon" onclick="pshp(this)">⬠<span>五角</span></div>
+        <div class="sb2" data-s="hexagon"  onclick="pshp(this)">⬡<span>六角</span></div>
+        <div class="sb2" data-s="rounded"  onclick="pshp(this)">▢<span>角丸</span></div>
+        <div class="sb2" data-s="oval"     onclick="pshp(this)">⬭<span>楕円</span></div>
+        <div class="sb2" data-s="arch"     onclick="pshp(this)">⌓<span>アーチ</span></div>
+        <div class="sb2" data-s="custom"   onclick="pshp(this)">✏<span>頂点自由</span></div>
+      </div>
+      <div style="font-size:10px;color:var(--mut);margin-top:6px;line-height:1.5;text-align:center">
+        ✏ <strong style="color:var(--acc2)">頂点自由</strong>：形の頂点を1つずつ移動して自由な形を作れます
+      </div>
+      <button class="tbtn" style="width:100%;margin-top:6px;font-size:11px;color:var(--mut)" onclick="clearMask()">↺ 型抜きリセット（なしに戻す）</button>
+    </div>
+  </div>
+
+  <!-- テキスト情報 -->
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">✏ テキスト情報 <span>▾</span></div>
+    <div class="bd">
+      <button class="tbtn pri" style="width:100%;margin-bottom:8px" onclick="setMode('text')">＋ テキストボックスを追加（カードをタップ）</button>
+      <label class="lbl">コスネーム</label>
+      <input type="text" id="in" placeholder="桜みこと" oninput="updTx()">
+      <label class="lbl">よみがな / ニックネーム</label>
+      <input type="text" id="iy" placeholder="さくら みこと" oninput="updTx()">
+      <label class="lbl">肩書き / キャラ担当</label>
+      <input type="text" id="it" placeholder="魔法少女担当 ✦ 推しは鬼滅" oninput="updTx()">
+      <label class="lbl" style="margin-top:10px">── SNS ──</label>
+      <div class="tr"><span style="font-size:12px">𝕏 Twitter / X</span><div class="tg2 on" id="ttw" onclick="togSNS(this,'tw')"></div></div>
+      <input type="text" id="itw" placeholder="@username → QR自動生成" oninput="onSI('tw',this.value)">
+      <div class="tr" style="margin-top:7px"><span style="font-size:12px">📷 Instagram</span><div class="tg2" id="tig" onclick="togSNS(this,'ig')"></div></div>
+      <input type="text" id="iig" placeholder="@name" oninput="onSI('ig',this.value)" style="display:none">
+      <div class="tr" style="margin-top:7px"><span style="font-size:12px">🎵 TikTok</span><div class="tg2" id="ttt" onclick="togSNS(this,'tt')"></div></div>
+      <input type="text" id="itt" placeholder="@name" oninput="onSI('tt',this.value)" style="display:none">
+      <div class="tr" style="margin-top:7px"><span style="font-size:12px">🗂 アーカイブ</span><div class="tg2" id="tca" onclick="togSNS(this,'ca')"></div></div>
+      <input type="text" id="ica" placeholder="ユーザーID" oninput="onSI('ca',this.value)" style="display:none">
+    </div>
+  </div>
+
+  <!-- テーマ -->
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">🎨 テーマ <span>▾</span></div>
+    <div class="bd">
+      <div class="tcg">
+        <div class="tc act" data-t="sakura"   onclick="setTH(this)" style="background:linear-gradient(135deg,#3a1040,#8a2050)"><span>🌸 Sakura</span></div>
+        <div class="tc" data-t="cheki"    onclick="setTH(this)" style="background:linear-gradient(135deg,#f0ebe0,#ddd0b8)"><span style="color:#443322">📸 チェキ</span></div>
+        <div class="tc" data-t="cheki_bw" onclick="setTH(this)" style="background:linear-gradient(135deg,#2a2a2a,#0d0d0d)"><span>📷 チェキBW</span></div>
+        <div class="tc" data-t="cyber"    onclick="setTH(this)" style="background:linear-gradient(135deg,#001830,#0070b0)"><span>⚡ Cyber</span></div>
+        <div class="tc" data-t="gothic"   onclick="setTH(this)" style="background:linear-gradient(135deg,#080508,#400010)"><span>🖤 Gothic</span></div>
+        <div class="tc" data-t="pastel"   onclick="setTH(this)" style="background:linear-gradient(135deg,#1a1040,#9060c0)"><span>🌙 Pastel</span></div>
+        <div class="tc" data-t="white"    onclick="setTH(this)" style="background:linear-gradient(135deg,#f8f0ff,#ffe0f0)"><span style="color:#330033">☀ White</span></div>
+        <div class="tc" data-t="gold"     onclick="setTH(this)" style="background:linear-gradient(135deg,#160e00,#604000)"><span>✦ Gold</span></div>
+        <div class="tc" data-t="tcard"    onclick="setTH(this)" style="background:linear-gradient(135deg,#0a1a30,#203060)"><span>🃏 トレカ</span></div>
+        <div class="tc" data-t="custom"   onclick="setTH(this)" style="background:var(--s3)"><span>🎨 カスタム</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- カラー設定 -->
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">🎨 カラー設定 <span>▾</span></div>
+    <div class="bd">
+      <div class="cr"><label>背景色1</label><div class="sw"><div class="pv" id="sbg1" style="background:#200030"></div><input type="color" id="cbg1" value="#200030" oninput="onCC()"></div></div>
+      <div class="cr"><label>背景色2</label><div class="sw"><div class="pv" id="sbg2" style="background:#0e0520"></div><input type="color" id="cbg2" value="#0e0520" oninput="onCC()"></div></div>
+      <div class="cr"><label>グロー1</label><div class="sw"><div class="pv" id="sg1" style="background:#dc5082"></div><input type="color" id="cg1" value="#dc5082" oninput="onCC()"></div></div>
+      <div class="cr"><label>グロー2</label><div class="sw"><div class="pv" id="sg2" style="background:#a03cc8"></div><input type="color" id="cg2" value="#a03cc8" oninput="onCC()"></div></div>
+      <div class="cr"><label>テキスト</label><div class="sw"><div class="pv" id="stx" style="background:#ffffff"></div><input type="color" id="ctx" value="#ffffff" oninput="onCC()"></div></div>
+      <div class="cr"><label>アクセント</label><div class="sw"><div class="pv" id="sac" style="background:#ff9ec8"></div><input type="color" id="cac" value="#ff9ec8" oninput="onCC()"></div></div>
+      <label class="lbl">名前グラデーション</label>
+      <div style="display:flex;gap:6px;align-items:center;margin-top:4px">
+        <div class="sw"><div class="pv" id="sgra" style="background:#ffffff"></div><input type="color" id="cgra" value="#ffffff" oninput="onGrd()"></div>
+        <span style="color:var(--mut);font-size:12px">→</span>
+        <div class="sw"><div class="pv" id="sgrb" style="background:#ff9ec8"></div><input type="color" id="cgrb" value="#ff9ec8" oninput="onGrd()"></div>
+        <div id="gp" style="flex:1;height:18px;border-radius:5px;background:linear-gradient(90deg,#fff,#ff9ec8);border:1px solid var(--brd)"></div>
+      </div>
+      <div class="tr" style="margin-top:8px"><span style="font-size:11px">名前グラデ</span><div class="tg2" id="tgrd" onclick="this.classList.toggle('on');draw()"></div></div>
+      <label class="lbl" style="margin-top:8px">背景画像</label>
+      <div class="dz" style="padding:10px"><input type="file" accept="image/*" onchange="setBGI(this.files[0])">🖼 背景画像</div>
+      <button class="tbtn" style="width:100%;margin-top:5px;font-size:11px" onclick="S.bgImg=null;draw()">✕ 削除</button>
+    </div>
+  </div>
+
+  <!-- 縁取り・装飾 -->
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">✨ 縁取り・装飾 <span>▾</span></div>
+    <div class="bd">
+      <label class="lbl">縁取りスタイル</label>
+      <select id="frame-style" onchange="draw()" style="margin-bottom:8px">
+        <option value="none">なし</option>
+        <option value="solid">実線</option>
+        <option value="double">二重線</option>
+        <option value="dashed">破線</option>
+        <option value="dotted">点線</option>
+        <option value="wave">波線</option>
+        <option value="lace">レース風</option>
+        <option value="floral">花柄レース</option>
+        <option value="dots-border">ドット縁</option>
+      </select>
+      <div class="cr"><label>縁取り色</label><div class="sw"><div class="pv" id="sfrc" style="background:#ff9ec8"></div><input type="color" id="cfrc" value="#ff9ec8" oninput="document.getElementById('sfrc').style.background=this.value;draw()"></div></div>
+      <div class="sl"><div class="slh"><span>縁取り太さ</span><span id="frw-lbl">3</span></div>
+        <input type="range" min="1" max="20" step="1" value="3" id="frw-sl" oninput="document.getElementById('frw-lbl').textContent=this.value;draw()"></div>
+      <div class="tr"><span style="font-size:11px">グロー効果</span><div class="tg2 on" id="tglow" onclick="this.classList.toggle('on');draw()"></div></div>
+      <div class="tr"><span style="font-size:11px">幾何学デコ</span><div class="tg2 on" id="tdeco" onclick="this.classList.toggle('on');draw()"></div></div>
+      <div class="tr"><span style="font-size:11px">グリッター</span><div class="tg2" id="tglit" onclick="this.classList.toggle('on');draw()"></div></div>
+      <div class="tr"><span style="font-size:11px">ドット柄</span><div class="tg2" id="tdot" onclick="this.classList.toggle('on');draw()"></div></div>
+    </div>
+  </div>
+
+</div><!-- /sidebar-l -->
+
+<!-- CANVAS -->
+<div id="cw">
+  <div id="cwp"><canvas id="cc"></canvas></div>
+  <div id="ot">
+    <button class="tbtn" onclick="setMode(S.mode==='text'?'select':'text')" id="otxt">T</button>
+    <button class="tbtn" onclick="openBGR()">🪄透過</button>
+    <button class="tbtn" onclick="openMask()">✂型抜</button>
+    <button class="tbtn" onclick="rotSel(-15)" title="左15°回転">↺</button>
+    <button class="tbtn" onclick="rotSel(15)" title="右15°回転">↻</button>
+    <button class="tbtn" onclick="moveZ(-1)">↑前</button>
+    <button class="tbtn" onclick="moveZ(1)">↓後</button>
+    <button class="tbtn" onclick="delSel()">🗑</button>
+  </div>
+  <div id="zb">
+    <button class="zbtn" onclick="zoom(-.1)">−</button>
+    <div id="zl">100%</div>
+    <button class="zbtn" onclick="zoom(.1)">+</button>
+    <button class="zbtn" onclick="fitZ()">⊡</button>
+  </div>
+</div>
+
+<!-- RIGHT SIDEBAR -->
+<div id="sidebar-r">
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">レイヤー <span>▾</span></div>
+    <div class="bd" style="padding:6px">
+      <div style="display:flex;gap:4px;margin-bottom:7px">
+        <button class="tbtn" style="flex:1;font-size:10px" onclick="moveZ(-1)">↑ 前へ</button>
+        <button class="tbtn" style="flex:1;font-size:10px" onclick="moveZ(1)">↓ 後ろへ</button>
+        <button class="tbtn" style="flex:1;font-size:10px;color:var(--pink)" onclick="delSel()">🗑</button>
+      </div>
+      <div id="ll"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">プロパティ <span>▾</span></div>
+    <div class="bd" id="pp"><div style="font-size:11px;color:var(--mut);text-align:center;padding:14px 0">オブジェクトを選択</div></div>
+  </div>
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">フォント <span>▾</span></div>
+    <div class="bd">
+      <div class="fg" id="fgrid">
+        <div class="fc act" data-f="'Shippori Mincho',serif" onclick="apFont(this)" style="font-family:'Shippori Mincho',serif">しっぽり明朝</div>
+        <div class="fc" data-f="'Noto Sans JP',sans-serif" onclick="apFont(this)" style="font-family:'Noto Sans JP',sans-serif">Noto Sans</div>
+        <div class="fc" data-f="'Zen Kaku Gothic New',sans-serif" onclick="apFont(this)" style="font-family:'Zen Kaku Gothic New',sans-serif">禅角ゴシック</div>
+        <div class="fc" data-f="'M PLUS Rounded 1c',sans-serif" onclick="apFont(this)" style="font-family:'M PLUS Rounded 1c',sans-serif">丸ゴシック</div>
+        <div class="fc" data-f="'Sawarabi Mincho',serif" onclick="apFont(this)" style="font-family:'Sawarabi Mincho',serif">さわらび明朝</div>
+        <div class="fc" data-f="'Kosugi Maru',sans-serif" onclick="apFont(this)" style="font-family:'Kosugi Maru',sans-serif">小杉丸ゴシ</div>
+        <div class="fc" data-f="'Playfair Display',serif" onclick="apFont(this)" style="font-family:'Playfair Display',serif">Playfair</div>
+        <div class="fc" data-f="cursive" onclick="apFont(this)" style="font-family:cursive">手書き</div>
+        <div class="fc" data-f="monospace" onclick="apFont(this)" style="font-family:monospace">等幅</div>
+      </div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">QR設定 <span>▾</span></div>
+    <div class="bd">
+      <div class="cr"><label>前景色</label><div class="sw"><div class="pv" id="sqrf" style="background:#000000"></div><input type="color" id="cqrf" value="#000000" oninput="updQSw();schedQRAll()"></div></div>
+      <div class="cr"><label>背景色</label><div class="sw"><div class="pv" id="sqrb" style="background:#ffffff"></div><input type="color" id="cqrb" value="#ffffff" oninput="updQSw();schedQRAll()"></div></div>
+      <div class="tr"><span style="font-size:11px">背景透明</span><div class="tg2" id="tqrt" onclick="this.classList.toggle('on');schedQRAll()"></div></div>
+      <div class="tr"><span style="font-size:11px">白枠フレーム</span><div class="tg2 on" id="tqrfr" onclick="this.classList.toggle('on');draw()"></div></div>
+      <div class="sl"><div class="slh"><span>サイズ（ピンチでも変更可）</span><span id="qrsz-lbl">11%</span></div>
+        <input type="range" min="5" max="30" step="1" value="11" id="qrsz-sl"
+          oninput="S.qr.sz=parseInt(this.value)/100;document.getElementById('qrsz-lbl').textContent=this.value+'%';draw()"></div>
+      <button class="tbtn" style="width:100%;font-size:11px;margin-top:4px" onclick="resetQRPos()">↺ QR位置リセット</button>
+      <div id="qrprev" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"></div>
+    </div>
+  </div>
+  <div class="sec">
+    <div class="hd" onclick="tsec(this)">印刷・書き出し <span>▾</span></div>
+    <div class="bd">
+      <button class="tbtn" style="width:100%;margin-bottom:6px" onclick="openPP()">🖨 印刷プレビュー</button>
+      <button class="tbtn grn" style="width:100%" onclick="openSave('save')">💾 セーブ</button>
+      <button class="tbtn" style="width:100%;margin-top:6px" onclick="openSave('load')">📂 ロード</button>
+    </div>
+  </div>
+</div>
+</div><!-- /main -->
+</div><!-- /app -->
+
+<!-- MOBILE NAV -->
+<div id="mobile-nav">
+  <button class="mnav act" id="mn0" onclick="mNav('canvas',0)"><span class="ico">🖼</span>カード</button>
+  <button class="mnav"     id="mn1" onclick="mNav('left',1)"><span class="ico">📷</span>写真</button>
+  <button class="mnav"     id="mn2" onclick="mNav('text',2)"><span class="ico">✏</span>テキスト</button>
+  <button class="mnav"     id="mn3" onclick="mNav('theme',3)"><span class="ico">🎨</span>テーマ</button>
+  <button class="mnav"     id="mn4" onclick="mNav('right',4)"><span class="ico">☰</span>レイヤー</button>
+</div>
+
+<!-- MASK MODAL -->
+<div id="mm">
+  <!-- Mode indicator -->
+  <div id="mm-title" style="color:var(--acc2);font-size:14px;font-family:'Shippori Mincho',serif;letter-spacing:.05em"></div>
+  <div id="mm-hint" style="font-size:10px;color:var(--mut);text-align:center;max-width:340px;line-height:1.5"></div>
+
+  <!-- SIMPLE TRANSFORM MODE (circle, heart, star, oval, arch) -->
+  <div id="mm-simple" style="display:none;flex-direction:column;align-items:center;gap:10px;width:100%">
+    <div id="mm-simple-wrap" style="position:relative;flex-shrink:0;touch-action:none;display:inline-block">
+      <canvas id="mm-simple-cv" style="display:block;border-radius:8px;max-width:calc(100vw-28px)"></canvas>
+      <!-- Shape overlay (draggable+resizable) -->
+      <div id="mm-shape-box" style="position:absolute;border:none;box-sizing:border-box;cursor:move;touch-action:none">
+        <div class="mmh" id="mmh-tl" style="top:-8px;left:-8px;cursor:nwse-resize"></div>
+        <div class="mmh" id="mmh-tr" style="top:-8px;right:-8px;cursor:nesw-resize"></div>
+        <div class="mmh" id="mmh-bl" style="bottom:-8px;left:-8px;cursor:nesw-resize"></div>
+        <div class="mmh" id="mmh-br" style="bottom:-8px;right:-8px;cursor:nwse-resize"></div>
+        <div id="mm-shape-preview" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+      </div>
+    </div>
+    <!-- Rotation slider -->
+    <div style="width:100%;max-width:340px">
+      <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+        <span style="font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em">回転</span>
+        <span id="mm-rot-lbl" style="font-size:10px;color:var(--acc2)">0°</span>
+      </div>
+      <input type="range" id="mm-rot-sl" min="-180" max="180" value="0" style="width:100%;accent-color:var(--acc)"
+        oninput="mmRotChange(parseInt(this.value))">
+    </div>
+  </div>
+
+  <!-- VERTEX EDIT MODE (triangle, diamond, polygon etc.) -->
+  <div id="mm-vertex" style="display:none;flex-direction:column;align-items:center;gap:10px">
+    <div id="mcp"><canvas id="mc" style="display:block;border-radius:6px;touch-action:none;max-width:calc(100vw - 28px);max-height:calc(100dvh - 200px)"></canvas></div>
+  </div>
+
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+    <button class="tbtn" onclick="resetMask()">↺ リセット</button>
+    <button class="tbtn" onclick="closeMask()">キャンセル</button>
+    <button class="tbtn pri" onclick="applyMask()">✓ 適用</button>
+  </div>
+</div>
+<style>.mmh{position:absolute;width:24px;height:24px;background:var(--acc);border:3px solid #fff;border-radius:5px;touch-action:none;box-shadow:0 2px 8px rgba(0,0,0,.5)}</style>
+
+<!-- BG REMOVE MODAL -->
+<div id="brm">
+  <div style="color:var(--acc2);font-size:13px;font-family:'Shippori Mincho',serif">🪄 背景透過ツール</div>
+  <div style="font-size:10px;color:var(--mut);text-align:center;max-width:320px;line-height:1.5">
+    ① 削除したい背景部分をタップ/クリック → ② 「適用」で透過
+  </div>
+  <canvas id="brc"></canvas>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+    <button class="tbtn" onclick="bgrUndo()">↩ 戻す</button>
+    <button class="tbtn" onclick="bgrReset()">↺ リセット</button>
+    <button class="tbtn" onclick="closeBGR()">キャンセル</button>
+    <button class="tbtn pri" onclick="applyBGR()">✓ 適用</button>
+  </div>
+</div>
+
+<!-- PRINT PREVIEW MODAL -->
+<div id="pm" style="position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:600;display:none;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow:auto">
+  <div style="color:var(--acc2);font-size:14px;font-family:'Shippori Mincho',serif">🖨 印刷プレビュー</div>
+  <div id="pminfo" style="font-size:11px;color:var(--mut);text-align:center;line-height:1.7"></div>
+  <!-- 印刷設定ガイド -->
+  <div style="background:rgba(255,255,255,.06);border:1px solid var(--brd);border-radius:10px;padding:12px 14px;font-size:11px;color:var(--mut);line-height:1.8;max-width:380px;text-align:left">
+    <div style="color:var(--acc2);font-size:12px;margin-bottom:6px">🖨 印刷時の設定（重要）</div>
+    <div>• 用紙サイズ：<strong style="color:var(--text)">A4</strong></div>
+    <div>• 向き：<strong style="color:var(--text)">縦（ポートレート）</strong></div>
+    <div>• 余白：<strong style="color:var(--text)">なし（0mm）</strong></div>
+    <div>• サイズ調整：<strong style="color:var(--text)">100%（合わせるはNG）</strong></div>
+    <div>• 背景のグラフィック：<strong style="color:var(--text)">オン</strong>（背景色を印刷）</div>
+    <div style="margin-top:6px;color:var(--cyan);font-size:10px">📱 iPad Safariは「共有→プリント」または新しく開いたページから印刷</div>
+  </div>
+  <div id="pmsheet" style="background:#fff;position:relative;box-shadow:0 8px 40px rgba(0,0,0,.6);flex-shrink:0"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:flex-end">
+    <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
+      <label style="font-size:10px;color:var(--mut)">配置パターン</label>
+      <select id="pm-layout" onchange="buildPP()" style="font-size:12px;padding:6px 9px;min-height:34px">
+        <option value="auto" selected>🔧 自動（最大枚数）</option>
+        <option value="1">1枚（大）</option>
+        <option value="2x1">2枚</option>
+        <option value="2x2">4枚</option>
+        <option value="2x5">10枚（横名刺向け）</option>
+        <option value="3x3">9枚</option>
+      </select>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:4px;align-items:center">
+      <label style="font-size:10px;color:var(--mut)">切り取り線</label>
+      <div class="tg2 on" id="pm-cut" onclick="this.classList.toggle('on');buildPP()" style="margin-top:2px"></div>
+    </div>
+  </div>
+  <!-- Print tabs -->
+  <div style="display:flex;gap:4px;background:rgba(0,0,0,.3);border-radius:10px;padding:4px;margin-top:2px">
+    <button class="tbtn act" id="pt-home" onclick="switchPT('home')" style="flex:1;justify-content:center">🖨 自宅印刷</button>
+    <button class="tbtn" id="pt-cvs" onclick="switchPT('cvs')" style="flex:1;justify-content:center">🏪 コンビニ印刷</button>
+  </div>
+  <!-- Home print panel -->
+  <div id="pt-home-panel">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+      <button class="tbtn" onclick="document.getElementById('pm').style.display='none'">✕ 閉じる</button>
+      <button class="tbtn" onclick="dlPrintPNG()" style="background:rgba(114,239,221,.15);border-color:var(--cyan);color:var(--cyan)">🖼 画像保存</button>
+      <button class="tbtn pri" onclick="doPrint()">🖨 印刷ページを開く</button>
+    </div>
+  </div>
+  <!-- CVS print panel -->
+  <div id="pt-cvs-panel" style="display:none;width:100%;max-width:420px">
+    <div style="font-size:12px;color:var(--acc2);margin-bottom:10px;text-align:center;font-family:'Shippori Mincho',serif">
+      🏪 コンビニで印刷する方法
+    </div>
+    <!-- Step 1: Save image -->
+    <div style="background:rgba(255,255,255,.06);border-radius:10px;padding:12px;margin-bottom:8px;border:1px solid var(--brd)">
+      <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:6px">① まず画像を保存する</div>
+      <div style="font-size:11px;color:var(--mut);line-height:1.7">
+        下の「🖼 A4レイアウト画像を保存」を押して、カードが並んだA4サイズの画像を保存してください。<br>
+        <small>（長押し→写真に保存 / PCは自動ダウンロード）</small>
+      </div>
+      <button class="tbtn" style="width:100%;margin-top:8px;background:rgba(114,239,221,.12);border-color:var(--cyan);color:var(--cyan)" onclick="dlPrintPNG()">🖼 A4レイアウト画像を保存</button>
+    </div>
+    <!-- Step 2: CVS guide -->
+    <div style="background:rgba(255,255,255,.06);border-radius:10px;padding:12px;border:1px solid var(--brd)">
+      <div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:8px">② コンビニで印刷する</div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <!-- 7-11 -->
+        <div style="background:rgba(255,255,255,.05);border-radius:8px;padding:10px">
+          <div style="font-size:12px;font-weight:700;color:#ff4444;margin-bottom:4px">🏪 セブン-イレブン</div>
+          <div style="font-size:11px;color:var(--mut);line-height:1.7">
+            アプリ「かんたんnetprint」から写真を登録<br>
+            → <strong style="color:var(--text)">予約番号をメモ</strong> → 店内マルチコピー機<br>
+            → <strong style="color:var(--text)">「ネットプリント」→ 番号入力</strong><br>
+            用紙：A4普通紙 / カラー 約20円<br>
+            <a href="https://www.printing.ne.jp" target="_blank" style="color:var(--cyan);font-size:10px">🔗 netprint.ne.jp でWeb登録も可</a>
+          </div>
+        </div>
+        <!-- Lawson/FamilyMart -->
+        <div style="background:rgba(255,255,255,.05);border-radius:8px;padding:10px">
+          <div style="font-size:12px;font-weight:700;color:#0066cc;margin-bottom:4px">🏪 ローソン / ファミリーマート</div>
+          <div style="font-size:11px;color:var(--mut);line-height:1.7">
+            アプリ「PrintSmash」でWi-Fi送信<br>
+            → 店内マルチコピー機の <strong style="color:var(--text)">Wi-Fiマークをタップ</strong><br>
+            → スマホとコピー機を接続 → 印刷<br>
+            用紙：A4普通紙 / カラー 約20〜50円<br>
+            <a href="https://networkprint.ne.jp" target="_blank" style="color:var(--cyan);font-size:10px">🔗 networkprint.ne.jp でWeb登録も可</a>
+          </div>
+        </div>
+        <!-- Tips -->
+        <div style="background:rgba(255,209,102,.08);border:1px solid rgba(255,209,102,.2);border-radius:8px;padding:10px">
+          <div style="font-size:11px;color:var(--gold);font-weight:700;margin-bottom:4px">💡 印刷のコツ</div>
+          <div style="font-size:11px;color:var(--mut);line-height:1.7">
+            • 「写真プリント」ではなく <strong style="color:var(--text)">「普通紙プリント」</strong> を選ぶ<br>
+            • 用紙サイズは <strong style="color:var(--text)">A4</strong>・カラー<br>
+            • 倍率は <strong style="color:var(--text)">100%（用紙に合わせるはNG）</strong><br>
+            • <strong style="color:var(--text)">光沢紙対応機種</strong> なら仕上がりが綺麗✨<br>
+            • 印刷後はハサミやカッターで切り取り
+          </div>
+        </div>
+      </div>
+    </div>
+    <button class="tbtn" style="width:100%;margin-top:10px" onclick="document.getElementById('pm').style.display='none'">✕ 閉じる</button>
+  </div>
+</div>
+
+<!-- SAVE MODAL -->
+<div id="sm" class="modal-bg">
+  <div class="mc">
+    <div class="mt" id="smtitle">💾 セーブ</div>
+    <div id="sslots"></div>
+    <button class="tbtn" style="width:100%;margin-top:8px" onclick="document.getElementById('sm').classList.remove('open')">閉じる</button>
+    <div style="margin-top:10px;padding:9px 12px;background:rgba(114,239,221,.07);border:1px solid rgba(114,239,221,.2);border-radius:8px;font-size:10px;color:rgba(114,239,221,.8);line-height:1.7">
+      🔒 <strong>プライバシー保護について</strong><br>
+      セーブデータはこの端末のブラウザ内にのみ保存されます。<br>
+      他の人のデータとは完全に分離されており、お互いのデータは見えません。<br>
+      このHTMLファイルを配布しても、各自のブラウザで独立して保存されます。
+    </div>
+  </div>
+</div>
+
+<!-- BG CROP MODAL -->
+<div id="bgcm" style="position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:650;display:none;flex-direction:column;align-items:center;gap:10px;padding:14px;overflow:auto">
+  <div style="color:var(--acc2);font-size:14px;font-family:'Shippori Mincho',serif">✂ 背景画像をトリミング</div>
+  <div style="font-size:11px;color:var(--mut);text-align:center;max-width:340px;line-height:1.6">
+    名刺の縦横比に合わせてトリミング範囲を調整してください<br>
+    <span id="bgcm-hint" style="color:var(--cyan);font-weight:700"></span>
+  </div>
+  <div id="bgcm-wrap" style="position:relative;flex-shrink:0;touch-action:none">
+    <canvas id="bgcm-cv" style="display:block;border-radius:6px;max-width:calc(100vw - 28px);max-height:calc(100dvh - 260px)"></canvas>
+    <div id="bgcm-fr" style="position:absolute;border:3px solid var(--acc);box-shadow:0 0 0 9999px rgba(0,0,0,.55);box-sizing:border-box;cursor:move;touch-action:none">
+      <div class="bgch" id="bgch-tl" style="top:-8px;left:-8px;cursor:nwse-resize"></div>
+      <div class="bgch" id="bgch-tr" style="top:-8px;right:-8px;cursor:nesw-resize"></div>
+      <div class="bgch" id="bgch-bl" style="bottom:-8px;left:-8px;cursor:nesw-resize"></div>
+      <div class="bgch" id="bgch-br" style="bottom:-8px;right:-8px;cursor:nwse-resize"></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+    <button class="tbtn" onclick="bgcmReset()">↺ リセット</button>
+    <button class="tbtn" onclick="closeBGCM()">キャンセル</button>
+    <button class="tbtn pri" onclick="applyBGCM()">✓ この範囲で背景に設定</button>
+  </div>
+</div>
+<style>.bgch{position:absolute;width:18px;height:18px;background:var(--acc);border:3px solid #fff;border-radius:3px;touch-action:none}</style>
+
+<div class="qh" id="qh-tw"></div>
+<div class="qh" id="qh-ig"></div>
+<div class="qh" id="qh-tt"></div>
+<div class="qh" id="qh-ca"></div>
+<div id="pd"></div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+// ══════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════
+// Card sizes in canvas pixels (350dpi equivalent for print quality)
+// A4 10-up: 2 cols × 5 rows → card = (210-16)/2 mm wide × (297-18)/5 mm tall
+// = 97×55.8mm → rounded: name card 91×55mm fits perfectly
+// Optimal for 10-up: use 55×91mm (portrait) or 91×55mm (landscape) at 300dpi
+// 91mm@300dpi = 1075px, 55mm@300dpi = 650px
+const SZ={
+  meishi_h:{w:1075,h:650,mmW:91,mmH:55,label:'名刺 横 91×55mm'},
+  meishi_v:{w:650,h:1075,mmW:55,mmH:91,label:'名刺 縦 55×91mm'},
+  cheki:   {w:734,h:1020,mmW:62,mmH:86,label:'チェキ 62×86mm'},
+  square:  {w:734,h:734, mmW:62,mmH:62,label:'スクエア 62×62mm'},
+};
+const SZ_BTN_IDS={meishi_h:'sz-mh',meishi_v:'sz-mv',cheki:'sz-ck',square:'sz-sq'};
+
+const TH={
+  sakura:  {b1:'#280e38',b2:'#0e0414',g1:'rgba(220,80,130,.4)',g2:'rgba(160,60,200,.3)',dc:'rgba(255,200,220,.15)',tx:'#ffffff',ac:'#ff9ec8',dk:true},
+  cheki:   {b1:'#f5f0e8',b2:'#e8dcc8',g1:'rgba(255,220,180,.2)',g2:'rgba(200,170,100,.15)',dc:'rgba(160,120,60,.06)',tx:'#2a1a0a',ac:'#9a6a2a',dk:false,ck:true},
+  cheki_bw:{b1:'#181818',b2:'#080808',g1:'rgba(200,200,200,.1)',g2:'rgba(100,100,100,.08)',dc:'rgba(255,255,255,.07)',tx:'#f0f0f0',ac:'#cccccc',dk:true,ck:true},
+  cyber:   {b1:'#001525',b2:'#001020',g1:'rgba(0,200,255,.35)',g2:'rgba(0,100,220,.25)',dc:'rgba(100,220,255,.12)',tx:'#ffffff',ac:'#00e5ff',dk:true},
+  gothic:  {b1:'#080508',b2:'#080508',g1:'rgba(160,0,0,.4)',g2:'rgba(80,0,40,.3)',dc:'rgba(200,100,100,.12)',tx:'#ffffff',ac:'#cc4444',dk:true},
+  pastel:  {b1:'#180e28',b2:'#140c20',g1:'rgba(180,120,255,.35)',g2:'rgba(255,150,220,.25)',dc:'rgba(200,160,255,.12)',tx:'#ffffff',ac:'#d4aaff',dk:true},
+  white:   {b1:'#fdf6ff',b2:'#f6f0ff',g1:'rgba(180,120,255,.15)',g2:'rgba(255,150,200,.12)',dc:'rgba(150,80,200,.08)',tx:'#220044',ac:'#8040c0',dk:false},
+  gold:    {b1:'#160e00',b2:'#160a00',g1:'rgba(255,200,0,.35)',g2:'rgba(200,120,0,.25)',dc:'rgba(255,220,100,.12)',tx:'#fff8e0',ac:'#ffd060',dk:true},
+  tcard:   {b1:'#0a1a30',b2:'#050f20',g1:'rgba(100,160,255,.4)',g2:'rgba(0,80,200,.3)',dc:'rgba(180,220,255,.15)',tx:'#ffffff',ac:'#80c8ff',dk:true},
+  custom:  {b1:'#200030',b2:'#0e0520',g1:'rgba(220,80,130,.4)',g2:'rgba(160,60,200,.3)',dc:'rgba(255,200,220,.15)',tx:'#ffffff',ac:'#ff9ec8',dk:true},
+};
+const SNS_URL={
+  tw:v=>`https://x.com/${v.replace(/^@/,'')}`,
+  ig:v=>`https://instagram.com/${v.replace(/^@/,'')}`,
+  tt:v=>`https://tiktok.com/@${v.replace(/^@/,'')}`,
+  ca:v=>`https://archive.cosplayers.jp/user/${v}`,
+};
+
+// ══════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════
+let S={
+  sz:'meishi_h',th:'sakura',bgImg:null,
+  sns:{tw:'',ig:'',tt:'',ca:''},
+  show:{tw:true,ig:false,tt:false,ca:false},
+  cc:{b1:'#200030',b2:'#0e0520',g1:'#dc5082',g2:'#a03cc8',tx:'#ffffff',ac:'#ff9ec8'},
+  gradA:'#ffffff',gradB:'#ff9ec8',
+  qr:{fg:'#000000',bg:'#ffffff',transp:false,
+      data:{tw:null,ig:null,tt:null,ca:null},
+      // pos stored as normalized ratio (0-1) relative to card. null = auto
+      pos:{tw:null,ig:null,tt:null,ca:null},
+      sz:0.11},
+  layers:[],selId:null,mode:'select',zoom:1,
+};
+
+let nid=1;
+const cv=document.getElementById('cc');
+const cx=cv.getContext('2d');
+let qrT={};
+let drag={on:false,obj:null,mode:'move',handle:null,sx:0,sy:0,ox:0,oy:0,ow:0,oh:0};
+let pinch={on:false,d:0};
+let objPinch={on:false,d:0,ox:0,oy:0,ow:0,oh:0,mx:0,my:0,angle:0,orot:0};
+let qrPinch={on:false,d:0,startSz:0.11};
+let lastTap=0;
+let qrDrag={on:false,key:'',sx:0,sy:0,ox:0,oy:0};
+
+// Undo
+let hist=[],histIdx=-1;
+const MAX_H=40;
+let snapPend=false;
+
+// Mask
+let mLayer=null,mPts=[],mShape='none';
+const mCv=document.getElementById('mc');
+const mCx=mCv.getContext('2d');
+
+// BG Remove
+let bgrLayer=null,bgrOrigData=null,bgrCanvas=null,bgrCtx=null,bgrUndoStack=[];
+
+let printImg=null;
+
+// ══════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════
+function init(){
+  apSz();
+  S.layers=[
+    mk('text',{text:'あなたの名前',x:55,y:90,w:580,h:90,fs:68,color:'#ffffff',bold:true,font:"'Shippori Mincho',serif"}),
+    mk('text',{text:'コスプレイヤー',x:55,y:52,w:580,h:40,fs:26,color:'rgba(255,255,255,.55)',bold:false,font:"'Zen Kaku Gothic New',sans-serif"}),
+    mk('text',{text:'𝕏 @username',x:55,y:200,w:600,h:40,fs:28,color:'rgba(255,255,255,.8)',bold:false,font:"'Zen Kaku Gothic New',sans-serif"}),
+  ];
+  draw();fitZ();setupEv();renderLL();renderPP();
+  setTimeout(()=>snapshot(),150);
+}
+
+function mk(type,extra){
+  return {type,id:nid++,rot:0,op:1,vis:true,
+    ul:false,ulStyle:'solid',ulColor:'#ffffff',ulW:2,ulOff:4,
+    outline:false,outColor:'#000000',outW:3,
+    shape:'none',mPts:null,
+    cropX:0,cropY:0,cropW:0,cropH:0,
+    fs:40,color:'#ffffff',bold:false,font:"'Shippori Mincho',serif",
+    ...extra};
+}
+
+function apSz(){
+  const s=SZ[S.sz];cv.width=s.w;cv.height=s.h;
+  document.getElementById('sz-info').textContent=s.label;
+  Object.entries(SZ_BTN_IDS).forEach(([k,id])=>document.getElementById(id)?.classList.toggle('act',k===S.sz));
+  document.getElementById('ssel').value=S.sz;
+  document.getElementById('ssel2')&&(document.getElementById('ssel2').value=S.sz);
+}
+
+function setSZ(k){
+  S.sz=k;
+  // Reset QR positions when card size changes (positions are card-relative)
+  resetQRPos();
+  apSz();draw();fitZ();pushSnap();
+}
+function onSzChg(){setSZ(document.getElementById('ssel').value);}
+
+function tog(id){return document.getElementById(id)?.classList.contains('on');}
+function gth(){
+  if(S.th==='custom'){const c=S.cc;return {b1:c.b1,b2:c.b2,g1:h2r(c.g1,.4),g2:h2r(c.g2,.3),dc:'rgba(255,200,220,.15)',tx:c.tx,ac:c.ac,dk:true};}
+  return TH[S.th]||TH.sakura;
+}
+function h2r(h,a){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;}
+
+// ══════════════════════════════════════════
+// UNDO / REDO
+// ══════════════════════════════════════════
+function snapshot(){
+  const snap={sz:S.sz,th:S.th,sns:{...S.sns},show:{...S.show},cc:{...S.cc},
+    gradA:S.gradA,gradB:S.gradB,qrPos:JSON.parse(JSON.stringify(S.qr.pos)),qrSz:S.qr.sz,
+    layers:S.layers.map(l=>{const c={...l};if(l.type==='image')c.img=null;return c;})};
+  hist=hist.slice(0,histIdx+1);hist.push(JSON.stringify(snap));
+  if(hist.length>MAX_H)hist.shift();histIdx=hist.length-1;updUU();
+}
+async function restore(snap){
+  const d=JSON.parse(snap);
+  S.sz=d.sz;S.th=d.th;S.sns={...d.sns};S.show={...d.show};S.cc={...d.cc};
+  S.gradA=d.gradA;S.gradB=d.gradB;
+  if(d.qrPos)S.qr.pos={...d.qrPos};if(d.qrSz)S.qr.sz=d.qrSz;
+  const oldMap={};S.layers.forEach(l=>{if(l.type==='image'&&l.img)oldMap[l.src]=l.img;});
+  S.layers=[];
+  for(const l of d.layers||[]){
+    if(l.type==='image'&&l.src)l.img=oldMap[l.src]||(await ldI(l.src));
+    S.layers.push(l);
+  }
+  apSz();renderLL();renderThumbs();renderPP();updOT();draw();fitZ();
+}
+function undo(){if(histIdx<=0)return;histIdx--;updUU();restore(hist[histIdx]);}
+function redo(){if(histIdx>=hist.length-1)return;histIdx++;updUU();restore(hist[histIdx]);}
+function updUU(){
+  document.getElementById('uundo').disabled=histIdx<=0;
+  document.getElementById('uredo').disabled=histIdx>=hist.length-1;
+}
+function pushSnap(){if(snapPend)return;snapPend=true;requestAnimationFrame(()=>{snapshot();snapPend=false;});}
+
+// ══════════════════════════════════════════
+// DRAW
+// ══════════════════════════════════════════
+function draw(){
+  const W=cv.width,H=cv.height,t=gth();
+  cx.clearRect(0,0,W,H);
+  drawBG(W,H,t);
+  const isCk=S.th==='cheki'||S.th==='cheki_bw';
+  if(isCk)drawCheki(W,H,t);
+  if(tog('tdeco')&&!isCk)drawDeco(W,H,t);
+  if(tog('tglit'))drawGlit(W,H);
+  if(tog('tdot'))drawDots(W,H);
+  if(S.th==='tcard')drawTCard(W,H);
+  [...S.layers].reverse().forEach(l=>{if(l.vis)drawLayer(l,t);});
+  drawQRs(W,H,t);
+  drawFrameStyle(W,H,t);
+  if(S.selId)drawSel();
+}
+
+function drawBG(W,H,t){
+  if(S.bgImg){
+    const isCk=S.th==='cheki'||S.th==='cheki_bw';
+    if(isCk){
+      // Draw cheki background only in photo area
+      const isPortrait=H>W;
+      const topR=isPortrait?0.09:0.12,botR=isPortrait?0.18:0.24,sideR=0.04;
+      const px=Math.round(W*sideR),py=Math.round(H*topR);
+      const pw=W-px*2,ph=H-Math.round(H*topR)-Math.round(H*botR);
+      cx.save();cx.beginPath();cx.rect(px,py,pw,ph);cx.clip();
+      cx.drawImage(S.bgImg,0,0,S.bgImg.naturalWidth,S.bgImg.naturalHeight,px,py,pw,ph);
+      cx.restore();
+    } else {
+      cx.drawImage(S.bgImg,0,0,W,H);
+    }
+    return;
+  }
+  const g=cx.createLinearGradient(0,0,W,H);g.addColorStop(0,t.b1);g.addColorStop(1,t.b2);
+  cx.fillStyle=g;cx.fillRect(0,0,W,H);
+  if(tog('tglow')){
+    [[W*.78,H*.18,.6,t.g1],[W*.18,H*.82,.5,t.g2]].forEach(([x,y,r,c])=>{
+      const rg=cx.createRadialGradient(x,y,0,x,y,r*Math.max(W,H));
+      rg.addColorStop(0,c);rg.addColorStop(1,'transparent');
+      cx.fillStyle=rg;cx.fillRect(0,0,W,H);
+    });
+  }
+}
+
+function drawCheki(W,H,t){
+  // Cheki: top strip (8mm proportional) + photo area + bottom strip (16mm proportional)
+  const isPortrait=H>W;
+  const topRatio=isPortrait?0.09:0.12;
+  const botRatio=isPortrait?0.18:0.24;
+  const sideRatio=0.04;
+  const topH=Math.round(H*topRatio);
+  const botH=Math.round(H*botRatio);
+  const sideW=Math.round(W*sideRatio);
+
+  // Outer card color
+  cx.fillStyle=t.dk?'#1a1810':'#f5f0e8';cx.fillRect(0,0,W,H);
+
+  // Photo area background (slightly darker/lighter)
+  cx.fillStyle=t.dk?'#0e0c08':'#d0c8b8';
+  cx.fillRect(sideW,topH,W-sideW*2,H-topH-botH);
+
+  // Top strip texture (lighter)
+  cx.fillStyle=t.dk?'#201e16':'#faf5ee';cx.fillRect(0,0,W,topH);
+  // Bottom strip texture
+  cx.fillStyle=t.dk?'#201e16':'#faf5ee';cx.fillRect(0,H-botH,W,botH);
+
+  // Subtle photo frame shadow
+  cx.save();cx.strokeStyle=t.dk?'rgba(0,0,0,.4)':'rgba(0,0,0,.15)';cx.lineWidth=2;
+  cx.strokeRect(sideW,topH,W-sideW*2,H-topH-botH);cx.restore();
+
+  // Film holes (top)
+  cx.save();cx.fillStyle=t.dk?'rgba(0,0,0,.5)':'rgba(0,0,0,.12)';
+  const holeW=Math.round(W*.06),holeH=Math.round(topH*.4),holeY=Math.round(topH*.3);
+  const holeSpacing=(W-holeW*2)/5;
+  for(let i=0;i<5;i++){
+    const hx=holeW+i*holeSpacing;
+    cx.beginPath();cx.roundRect(hx,holeY,holeW*.8,holeH,3);cx.fill();
+  }
+  cx.restore();
+
+  // Brand text area (bottom)
+  cx.save();cx.font=`${Math.round(botH*.18)}px monospace`;cx.fillStyle=t.dk?'rgba(255,255,255,.2)':'rgba(0,0,0,.15)';
+  cx.textAlign='left';cx.textBaseline='bottom';
+  cx.fillText('instax mini',sideW+8,H-6);
+  cx.textAlign='right';
+  cx.fillText('✦',W-sideW-8,H-6);
+  cx.restore();
+}
+
+function drawDeco(W,H,t){
+  cx.save();cx.strokeStyle=t.dc;cx.lineWidth=Math.max(1,W*.001);
+  [.08,.14,.21].forEach(r=>{cx.beginPath();cx.arc(W*.97,H*.04,r*W,0,Math.PI*2);cx.stroke();});
+  cx.globalAlpha=.3;
+  for(let i=0;i<4;i++){cx.beginPath();cx.moveTo(0,H*(1-i*.22));cx.lineTo(W*.3,H);cx.stroke();}
+  cx.restore();
+}
+function drawGlit(W,H){cx.save();for(let i=0;i<160;i++){cx.globalAlpha=.14+((i*13)%10)/30;cx.fillStyle=i%3===0?'#ffd166':i%3===1?'#e0aaff':'#ff9ec8';cx.fillRect(((i*179+31)%W+W)%W,((i*233+97)%H+H)%H,1+i%3,1+i%3);}cx.restore();}
+function drawDots(W,H){cx.save();cx.globalAlpha=.06;cx.fillStyle='#fff';const sp=Math.round(W*.035);for(let x=sp;x<W;x+=sp)for(let y=sp;y<H;y+=sp){cx.beginPath();cx.arc(x,y,2,0,Math.PI*2);cx.fill();}cx.restore();}
+function drawTCard(W,H){
+  cx.save();const gg=cx.createLinearGradient(0,0,W,H);
+  gg.addColorStop(0,'rgba(255,215,100,.55)');gg.addColorStop(.5,'rgba(255,255,200,.3)');gg.addColorStop(1,'rgba(255,215,100,.55)');
+  cx.strokeStyle=gg;cx.lineWidth=W*.016;const m=W*.04;rrp(m,m,W-m*2,H-m*2,W*.02);cx.stroke();
+  cx.globalAlpha=.04;for(let i=0;i<20;i++){const ln=cx.createLinearGradient(0,i*(H/20),W,(i+1)*(H/20));ln.addColorStop(0,'transparent');ln.addColorStop(.5,'rgba(200,200,255,1)');ln.addColorStop(1,'transparent');cx.fillStyle=ln;cx.fillRect(0,i*(H/20),W,H/20);}
+  cx.restore();
+}
+
+// ── FRAME STYLES ──
+function drawFrameStyle(W,H,t){
+  const style=document.getElementById('frame-style')?.value||'none';
+  if(style==='none')return;
+  const col=document.getElementById('cfrc')?.value||t.ac;
+  const lw=parseInt(document.getElementById('frw-sl')?.value||3);
+  const m=lw*2+4;
+  cx.save();cx.strokeStyle=col;cx.lineWidth=lw;
+  switch(style){
+    case 'solid':
+      cx.strokeRect(m,m,W-m*2,H-m*2);break;
+    case 'double':
+      cx.strokeRect(m,m,W-m*2,H-m*2);
+      cx.strokeRect(m+lw*2,m+lw*2,W-m*2-lw*4,H-m*2-lw*4);break;
+    case 'dashed':
+      cx.setLineDash([lw*4,lw*3]);cx.strokeRect(m,m,W-m*2,H-m*2);cx.setLineDash([]);break;
+    case 'dotted':
+      cx.setLineDash([lw,lw*2]);cx.strokeRect(m,m,W-m*2,H-m*2);cx.setLineDash([]);break;
+    case 'wave':
+      drawWaveBorder(W,H,m,col,lw);break;
+    case 'lace':
+      drawLaceBorder(W,H,m,col,lw);break;
+    case 'floral':
+      drawFloralBorder(W,H,m,col,lw);break;
+    case 'dots-border':
+      drawDotsBorder(W,H,m,col,lw);break;
+  }
+  cx.restore();
+}
+
+function drawWaveBorder(W,H,m,col,lw){
+  cx.strokeStyle=col;cx.lineWidth=lw;cx.setLineDash([]);
+  const amp=lw*2,freq=lw*10;
+  function waveLine(x0,y0,x1,y1,horiz){
+    cx.beginPath();
+    if(horiz){
+      cx.moveTo(x0,y0);
+      for(let x=x0;x<=x1;x+=3){const yy=y0+Math.sin((x-x0)/freq*Math.PI*2)*amp;cx.lineTo(x,yy);}
+    } else {
+      cx.moveTo(x0,y0);
+      for(let y=y0;y<=y1;y+=3){const xx=x0+Math.sin((y-y0)/freq*Math.PI*2)*amp;cx.lineTo(xx,y);}
+    }
+    cx.stroke();
+  }
+  waveLine(m,m,W-m,m,true);waveLine(m,H-m,W-m,H-m,true);
+  waveLine(m,m,m,H-m,false);waveLine(W-m,m,W-m,H-m,false);
+}
+
+function drawLaceBorder(W,H,m,col,lw){
+  cx.strokeStyle=col;cx.fillStyle=col;cx.lineWidth=Math.max(1,lw*.7);
+  const r=lw*2.5,gap=r*2.8;
+  function laceLine(x0,y0,len,horiz){
+    for(let i=0;i*gap<len;i++){
+      const t2=i*gap;
+      const x=horiz?x0+t2:x0,y=horiz?y0:y0+t2;
+      cx.beginPath();cx.arc(x,y,r,0,Math.PI*2);cx.stroke();
+      // small diamond inside
+      cx.beginPath();cx.moveTo(x,y-r*.5);cx.lineTo(x+r*.4,y);cx.lineTo(x,y+r*.5);cx.lineTo(x-r*.4,y);cx.closePath();cx.fill();
+    }
+  }
+  laceLine(m,m,W-m*2,true);laceLine(m,H-m,W-m*2,true);
+  laceLine(m,m+gap,H-m*2-gap,false);laceLine(W-m,m+gap,H-m*2-gap,false);
+}
+
+function drawFloralBorder(W,H,m,col,lw){
+  cx.strokeStyle=col;cx.fillStyle=col+'44';cx.lineWidth=Math.max(1,lw*.8);
+  const r=lw*3,gap=r*2.6;
+  function flower(fx,fy){
+    for(let p=0;p<6;p++){const a=p*Math.PI/3;cx.beginPath();cx.ellipse(fx+Math.cos(a)*r*.6,fy+Math.sin(a)*r*.6,r*.5,r*.25,a,0,Math.PI*2);cx.fill();cx.stroke();}
+    cx.beginPath();cx.arc(fx,fy,r*.3,0,Math.PI*2);cx.fill();
+  }
+  for(let x=m;x<W-m;x+=gap){flower(x,m);flower(x,H-m);}
+  for(let y=m+gap;y<H-m;y+=gap){flower(m,y);flower(W-m,y);}
+}
+
+function drawDotsBorder(W,H,m,col,lw){
+  cx.fillStyle=col;
+  const r=lw*1.5,gap=r*3.2;
+  for(let x=m;x<W-m;x+=gap){cx.beginPath();cx.arc(x,m,r,0,Math.PI*2);cx.fill();cx.beginPath();cx.arc(x,H-m,r,0,Math.PI*2);cx.fill();}
+  for(let y=m+gap;y<H-m;y+=gap){cx.beginPath();cx.arc(m,y,r,0,Math.PI*2);cx.fill();cx.beginPath();cx.arc(W-m,y,r,0,Math.PI*2);cx.fill();}
+}
+
+function drawLayer(l,t){
+  cx.save();cx.globalAlpha=l.op??1;
+  const lx=l.x+l.w/2,ly=l.y+l.h/2;
+  cx.translate(lx,ly);if(l.rot)cx.rotate(l.rot*Math.PI/180);cx.translate(-lx,-ly);
+  if(l.type==='image'&&l.img){
+    cx.save();
+    if(l.maskBox){
+      // Simple shape mode: shape is centered in maskBox region
+      const mb=l.maskBox;
+      const bx=l.x+mb.rx*l.w,by=l.y+mb.ry*l.h;
+      const bw=mb.rw*l.w,bh=mb.rh*l.h;
+      const bcx=bx+bw/2,bcy=by+bh/2;
+      cx.translate(bcx,bcy);
+      if(mb.rot)cx.rotate(mb.rot*Math.PI/180);
+      cx.translate(-bcx,-bcy);
+      cx.beginPath();
+      drawShapePathOnCtx(cx,bx,by,bw,bh,l.shape||'circle');
+      cx.clip();
+    } else if(l.mPts&&l.mPts.length>2){
+      cx.beginPath();l.mPts.forEach((p,i)=>{const px=l.x+p.x*l.w,py=l.y+p.y*l.h;i===0?cx.moveTo(px,py):cx.lineTo(px,py);});
+      cx.closePath();cx.clip();
+    } else if(l.shape&&l.shape!=='none'){apClip(l);}
+    else{cx.beginPath();cx.rect(l.x,l.y,l.w,l.h);cx.clip();}
+    // Draw with aspect-ratio preserved (cover mode)
+    const cx0=l.cropX||0,cy0=l.cropY||0;
+    const srcW=l.cropW||l.img.naturalWidth,srcH=l.cropH||l.img.naturalHeight;
+    if(srcW>0&&srcH>0){
+      const dstW=l.w,dstH=l.h;
+      const srcAR=srcW/srcH,dstAR=dstW/dstH;
+      let isx=cx0,isy=cy0,isw=srcW,ish=srcH;
+      if(srcAR>dstAR){isw=srcH*dstAR;isx=cx0+(srcW-isw)/2;}
+      else{ish=srcW/dstAR;isy=cy0+(srcH-ish)/2;}
+      cx.drawImage(l.img,isx,isy,isw,ish,l.x,l.y,dstW,dstH);
+    }
+    cx.restore();
+  } else if(l.type==='text'){
+    const ff=l.font||"'Shippori Mincho',serif";
+    const fs2=l.fs||60;
+    cx.font=`${l.bold?'700':'400'} ${fs2}px ${ff}`;
+    cx.textBaseline='top';
+    if(l.outline&&l.outW>0){cx.strokeStyle=l.outColor||'#000';cx.lineWidth=(l.outW||3)*2;cx.lineJoin='round';cx.strokeText(l.text||'',l.x,l.y);}
+    if(tog('tgrd')&&l.bold){const grd=cx.createLinearGradient(l.x,0,l.x+l.w,0);grd.addColorStop(0,S.gradA);grd.addColorStop(1,S.gradB);cx.fillStyle=grd;}
+    else cx.fillStyle=l.color||t.tx;
+    cx.shadowColor='rgba(0,0,0,.45)';cx.shadowBlur=10;cx.fillText(l.text||'',l.x,l.y);cx.shadowBlur=0;
+    if(l.ul){
+      const tw2=cx.measureText(l.text||'').width,uy=l.y+fs2+(l.ulOff||4);
+      cx.save();cx.strokeStyle=l.ulColor||l.color||t.tx;cx.lineWidth=l.ulW||2;
+      if(l.ulStyle==='dotted')cx.setLineDash([3,4]);
+      else if(l.ulStyle==='dashed')cx.setLineDash([8,6]);
+      if(l.ulStyle==='double'){
+        cx.setLineDash([]);cx.beginPath();cx.moveTo(l.x,uy);cx.lineTo(l.x+tw2,uy);cx.stroke();
+        cx.beginPath();cx.moveTo(l.x,uy+l.ulW*2+2);cx.lineTo(l.x+tw2,uy+l.ulW*2+2);cx.stroke();
+      } else if(l.ulStyle==='wavy'){
+        cx.setLineDash([]);cx.beginPath();const amp2=l.ulW*1.5,freq2=l.ulW*4;
+        for(let x=l.x;x<=l.x+tw2;x+=2){const yy=uy+Math.sin((x-l.x)/freq2*Math.PI*2)*amp2;x===l.x?cx.moveTo(x,yy):cx.lineTo(x,yy);}
+        cx.stroke();
+      } else {cx.beginPath();cx.moveTo(l.x,uy);cx.lineTo(l.x+tw2,uy);cx.stroke();}
+      cx.restore();
+    }
+  }
+  cx.restore();
+}
+
+// Shape clip
+function apClip(l){
+  const {x,y,w,h,shape}=l;cx.beginPath();
+  switch(shape){
+    case 'circle':cx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);break;
+    case 'heart':hrtP(x,y,w,h);break;
+    case 'star5':starP(x+w/2,y+h/2,Math.min(w,h)/2,Math.min(w,h)/4,5);break;
+    case 'triangle':cx.moveTo(x+w/2,y);cx.lineTo(x+w,y+h);cx.lineTo(x,y+h);cx.closePath();break;
+    case 'diamond':cx.moveTo(x+w/2,y);cx.lineTo(x+w,y+h/2);cx.lineTo(x+w/2,y+h);cx.lineTo(x,y+h/2);cx.closePath();break;
+    case 'pentagon':polyP(x+w/2,y+h/2,Math.min(w,h)/2,5,-Math.PI/2);break;
+    case 'hexagon':polyP(x+w/2,y+h/2,Math.min(w,h)/2,6,0);break;
+    case 'rounded':rrp(x,y,w,h,Math.min(w,h)*.15);break;
+    case 'oval':cx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);break;
+    case 'arch':cx.moveTo(x,y+h);cx.lineTo(x,y+h*.5);cx.arc(x+w/2,y+h*.5,w/2,Math.PI,0);cx.lineTo(x+w,y+h);cx.closePath();break;
+    default:cx.rect(x,y,w,h);
+  }
+  cx.clip();
+}
+function hrtP(x,y,w,h){
+  const cx2=x+w/2;
+  cx.moveTo(cx2,y+h);
+  cx.bezierCurveTo(x,y+h*0.7,x,y+h*0.3,x+w*0.25,y+h*0.15);
+  cx.bezierCurveTo(x+w*0.4,y+h*0.05,cx2,y+h*0.1,cx2,y+h*0.3);
+  cx.bezierCurveTo(cx2,y+h*0.1,x+w*0.6,y+h*0.05,x+w*0.75,y+h*0.15);
+  cx.bezierCurveTo(x+w,y+h*0.3,x+w,y+h*0.7,cx2,y+h);
+  cx.closePath();
+}
+function starP(cx2,cy,r,ir,n){for(let i=0;i<n*2;i++){const a=i*Math.PI/n-Math.PI/2,rd=i%2?ir:r;i?cx.lineTo(cx2+Math.cos(a)*rd,cy+Math.sin(a)*rd):cx.moveTo(cx2+Math.cos(a)*rd,cy+Math.sin(a)*rd);}cx.closePath();}
+function polyP(cx2,cy,r,n,off=0){for(let i=0;i<n;i++){const a=i*Math.PI*2/n+off;i?cx.lineTo(cx2+Math.cos(a)*r,cy+Math.sin(a)*r):cx.moveTo(cx2+Math.cos(a)*r,cy+Math.sin(a)*r);}cx.closePath();}
+function rrp(x,y,w,h,r){cx.beginPath();cx.moveTo(x+r,y);cx.lineTo(x+w-r,y);cx.arcTo(x+w,y,x+w,y+r,r);cx.lineTo(x+w,y+h-r);cx.arcTo(x+w,y+h,x+w-r,y+h,r);cx.lineTo(x+r,y+h);cx.arcTo(x,y+h,x,y+h-r,r);cx.lineTo(x,y+r);cx.arcTo(x,y,x+r,y,r);cx.closePath();}
+
+function drawSel(){
+  const l=S.layers.find(x=>x.id===S.selId);if(!l)return;
+  const lw=Math.max(2,3/S.zoom),hs=Math.max(7,9/S.zoom);
+  cx.save();cx.strokeStyle='#c77dff';cx.lineWidth=lw;cx.setLineDash([8,4]);
+  cx.strokeRect(l.x-.5,l.y-.5,l.w+1,l.h+1);cx.setLineDash([]);
+  cx.fillStyle='#c77dff';
+  [[l.x,l.y],[l.x+l.w,l.y],[l.x,l.y+l.h],[l.x+l.w,l.y+l.h],
+   [l.x+l.w/2,l.y],[l.x+l.w/2,l.y+l.h],[l.x,l.y+l.h/2],[l.x+l.w,l.y+l.h/2]]
+  .forEach(([hx,hy])=>cx.fillRect(hx-hs/2,hy-hs/2,hs,hs));
+  cx.restore();
+}
+
+// ══════════════════════════════════════════
+// QR CODES
+// ══════════════════════════════════════════
+function schedQRAll(){['tw','ig','tt','ca'].forEach(k=>{if(S.show[k]&&S.sns[k])schedQR(k,S.sns[k]);else{S.qr.data[k]=null;draw();}});}
+function schedQR(k,v){clearTimeout(qrT[k]);qrT[k]=setTimeout(()=>genQR(k,v),600);}
+function genQR(k,v){
+  if(!v||!v.trim()){S.qr.data[k]=null;draw();return;}
+  const url=SNS_URL[k]?.(v.trim())||v.trim();
+  const fg=document.getElementById('cqrf')?.value||'#000000';
+  const bg=document.getElementById('cqrb')?.value||'#ffffff';
+  const el=document.getElementById(`qh-${k}`);if(!el)return;
+  el.innerHTML='';el.style.background=bg;
+  try{new QRCode(el,{text:url,width:130,height:130,colorDark:fg,colorLight:bg,correctLevel:QRCode.CorrectLevel.M});}
+  catch(e){return;}
+  setTimeout(()=>{
+    const c=el.querySelector('canvas'),im=el.querySelector('img');
+    const tmp=document.createElement('canvas');tmp.width=130;tmp.height=130;
+    const tc=tmp.getContext('2d');
+    const isT=tog('tqrt');if(!isT){tc.fillStyle=bg;tc.fillRect(0,0,130,130);}
+    const ap=imgEl=>{
+      tc.drawImage(imgEl,0,0,130,130);
+      if(isT){const id=tc.getImageData(0,0,130,130);const br=parseInt(bg.slice(1,3),16),bgr=parseInt(bg.slice(3,5),16),bbl=parseInt(bg.slice(5,7),16);
+        for(let i=0;i<id.data.length;i+=4)if(Math.abs(id.data[i]-br)+Math.abs(id.data[i+1]-bgr)+Math.abs(id.data[i+2]-bbl)<60)id.data[i+3]=0;
+        tc.putImageData(id,0,0);}
+      S.qr.data[k]=tmp;draw();updQP();
+    };
+    if(c)ap(c);else if(im?.src){const i=new Image();i.onload=()=>ap(i);i.src=im.src;}
+  },400);
+}
+
+// Cache of last drawn QR rects for hit testing {k: {qx,qy,sz,lblH}}
+const qrRects={};
+
+function drawQRs(W,H,t){
+  const act=[];
+  ['tw','ig','tt','ca'].forEach(k=>{
+    if(S.show[k]&&S.qr.data[k])
+      act.push({d:S.qr.data[k],lb:({tw:'𝕏',ig:'📷',tt:'TikTok',ca:'Arch'})[k],k});
+  });
+  // Clear cache
+  ['tw','ig','tt','ca'].forEach(k=>delete qrRects[k]);
+  if(!act.length)return;
+
+  const isPortrait=H>W;
+  const baseSz=S.qr.sz||0.11;
+
+  // Compute pixel size, capped to fit
+  let sz=Math.round(Math.min(W,H)*baseSz);
+  const lblH=Math.round(sz*.22);
+  const pad=Math.round(sz*.13);
+  // Ensure all QRs fit within card
+  if(isPortrait){
+    const maxSz=Math.round(W*.3);
+    sz=Math.min(sz,maxSz);
+    const totalH=act.length*(sz+lblH+pad);
+    if(totalH>H*.88){const sc=(H*.88)/totalH;sz=Math.round(sz*sc);}
+  } else {
+    const totalW=act.length*(sz+pad);
+    if(totalW>W*.9){const sc=(W*.9)/totalW;sz=Math.round(sz*sc);}
+  }
+  const finalLblH=Math.round(sz*.22),finalPad=Math.round(sz*.13);
+
+  act.forEach(({d,lb,k},i)=>{
+    let qx,qy;
+    const npos=S.qr.pos[k]; // null = auto, {rx,ry} = normalized ratio
+
+    if(npos&&npos.rx!=null){
+      // Stored as ratio → convert to pixels for this card size
+      qx=Math.round(npos.rx*W);
+      qy=Math.round(npos.ry*H);
+      // Clamp to card
+      qx=Math.max(0,Math.min(W-sz,qx));
+      qy=Math.max(0,Math.min(H-sz-finalLblH,qy));
+    } else {
+      // Auto-compute default position
+      if(isPortrait){
+        const totalH=act.length*(sz+finalLblH+finalPad);
+        const startY=Math.round((H-totalH)/2);
+        qx=Math.round(W-sz-W*.04);
+        qy=startY+i*(sz+finalLblH+finalPad);
+      } else {
+        const totalW=act.length*(sz+finalPad);
+        const startX=Math.round(W-totalW-W*.02);
+        qx=startX+i*(sz+finalPad);
+        qy=Math.round(H-sz-finalLblH-H*.05);
+      }
+      // Clamp
+      qx=Math.max(0,Math.min(W-sz,qx));
+      qy=Math.max(0,Math.min(H-sz-finalLblH,qy));
+    }
+    // Cache rect for hit testing
+    qrRects[k]={qx,qy,sz,lblH:finalLblH};
+
+    if(tog('tqrfr')){
+      cx.save();cx.fillStyle='white';
+      cx.shadowColor='rgba(0,0,0,.2)';cx.shadowBlur=6;
+      cx.beginPath();cx.roundRect(qx-5,qy-5,sz+10,sz+finalLblH+8,6);
+      cx.fill();cx.restore();
+    }
+    if(d.width>0&&d.height>0)cx.drawImage(d,qx,qy,sz,sz);
+    cx.save();
+    cx.fillStyle=t.dk?'rgba(255,255,255,.78)':'#333';
+    cx.font=`bold ${Math.round(sz*.13)}px sans-serif`;
+    cx.textAlign='center';
+    cx.fillText(lb,qx+sz/2,qy+sz+finalLblH*.8);
+    cx.restore();
+    if(qrDrag.on&&qrDrag.key===k){
+      cx.save();cx.strokeStyle='#c77dff';cx.lineWidth=Math.max(2,3/S.zoom);
+      cx.setLineDash([6,3]);cx.strokeRect(qx-8,qy-8,sz+16,sz+finalLblH+12);
+      cx.setLineDash([]);cx.restore();
+    }
+  });
+}
+
+function qrHit(p){
+  // Use cached rects from last drawQRs call — works for both auto and manual positions
+  for(const k of['tw','ig','tt','ca']){
+    if(!S.show[k]||!S.qr.data[k])continue;
+    const r=qrRects[k];if(!r)continue;
+    const T=14; // touch tolerance px
+    if(p.x>=r.qx-T&&p.x<=r.qx+r.sz+T&&p.y>=r.qy-T&&p.y<=r.qy+r.sz+r.lblH+T)return k;
+  }return null;
+}
+function resetQRPos(){['tw','ig','tt','ca'].forEach(k=>S.qr.pos[k]=null);draw();toast('↺ QR位置リセット');}
+function updQSw(){document.getElementById('sqrf').style.background=document.getElementById('cqrf').value;document.getElementById('sqrb').style.background=document.getElementById('cqrb').value;}
+function updQP(){const r=document.getElementById('qrprev');if(!r)return;r.innerHTML='';['tw','ig','tt','ca'].forEach(k=>{if(!S.qr.data[k])return;const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;align-items:center;gap:3px;font-size:9px;color:var(--mut)';const img=document.createElement('img');img.src=S.qr.data[k].toDataURL();img.style.cssText='width:52px;height:52px;border-radius:5px;border:1px solid var(--brd)';w.appendChild(img);w.appendChild(document.createTextNode(({tw:'𝕏',ig:'📷',tt:'TikTok',ca:'Arch'})[k]));r.appendChild(w);});}
+function openQM(){document.querySelector('[data-tab=qr]')?.click();}
+
+// ══════════════════════════════════════════
+// BG REMOVE
+// ══════════════════════════════════════════
+function openBGR(){
+  const l=S.layers.find(x=>x.id===S.selId);
+  if(!l||l.type!=='image'){toast('画像レイヤーを選択してください');return;}
+  bgrLayer=l;
+  const maxW=Math.min(window.innerWidth-28,600),maxH=Math.min(window.innerHeight-220,500);
+  const ar=l.img.naturalHeight/l.img.naturalWidth;
+  let bW=maxW,bH=Math.round(maxW*ar);
+  if(bH>maxH){bH=maxH;bW=Math.round(bH/ar);}
+  bgrCanvas=document.getElementById('brc');bgrCanvas.width=bW;bgrCanvas.height=bH;
+  bgrCtx=bgrCanvas.getContext('2d');
+  // Draw original image
+  bgrCtx.drawImage(l.img,l.cropX||0,l.cropY||0,l.cropW||l.img.naturalWidth,l.cropH||l.img.naturalHeight,0,0,bW,bH);
+  bgrOrigData=bgrCtx.getImageData(0,0,bW,bH);
+  bgrUndoStack=[bgrCtx.getImageData(0,0,bW,bH)];
+  bgrCanvas.addEventListener('click',onBGRClick);
+  bgrCanvas.addEventListener('touchend',onBGRTouch,{passive:false});
+  document.getElementById('brm').classList.add('open');
+}
+
+function onBGRClick(e){
+  const r=bgrCanvas.getBoundingClientRect();
+  const x=Math.round((e.clientX-r.left)*(bgrCanvas.width/r.width));
+  const y=Math.round((e.clientY-r.top)*(bgrCanvas.height/r.height));
+  floodErase(x,y);
+}
+function onBGRTouch(e){
+  e.preventDefault();
+  const t2=e.changedTouches[0];
+  const r=bgrCanvas.getBoundingClientRect();
+  const x=Math.round((t2.clientX-r.left)*(bgrCanvas.width/r.width));
+  const y=Math.round((t2.clientY-r.top)*(bgrCanvas.height/r.height));
+  floodErase(x,y);
+}
+
+function floodErase(startX,startY){
+  const thresh=parseInt(document.getElementById('brt-sl').value)||30;
+  const id=bgrCtx.getImageData(0,0,bgrCanvas.width,bgrCanvas.height);
+  const data=id.data,W=bgrCanvas.width,H=bgrCanvas.height;
+  const idx=(startX+startY*W)*4;
+  const tr=data[idx],tg=data[idx+1],tb=data[idx+2],ta=data[idx+3];
+  if(ta===0)return;
+  bgrUndoStack.push(bgrCtx.getImageData(0,0,W,H));
+  const visited=new Uint8Array(W*H);
+  const queue=[startX+startY*W];
+  visited[startX+startY*W]=1;
+  while(queue.length){
+    const pos=queue.pop(),px=pos%W,py=Math.floor(pos/W);
+    const i=pos*4;
+    const dr=Math.abs(data[i]-tr),dg=Math.abs(data[i+1]-tg),db=Math.abs(data[i+2]-tb);
+    if(data[i+3]===0||dr+dg+db>thresh*3)continue;
+    data[i+3]=0; // erase
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx2,dy2])=>{
+      const nx=px+dx2,ny=py+dy2;
+      if(nx>=0&&nx<W&&ny>=0&&ny<H&&!visited[nx+ny*W]){visited[nx+ny*W]=1;queue.push(nx+ny*W);}
+    });
+  }
+  bgrCtx.putImageData(id,0,0);
+  // Checkerboard bg to show transparency
+  redrawBGRCanvas(id);
+}
+
+function redrawBGRCanvas(id){
+  const W=bgrCanvas.width,H=bgrCanvas.height;
+  // draw checker
+  bgrCtx.clearRect(0,0,W,H);
+  const cs=10;
+  for(let x=0;x<W;x+=cs)for(let y=0;y<H;y+=cs){
+    bgrCtx.fillStyle=((x/cs+y/cs)%2===0)?'#ccc':'#fff';
+    bgrCtx.fillRect(x,y,cs,cs);
+  }
+  bgrCtx.putImageData(id,0,0);
+}
+
+function bgrUndo(){if(bgrUndoStack.length>1){bgrUndoStack.pop();const id=bgrUndoStack[bgrUndoStack.length-1];bgrCtx.putImageData(id,0,0);redrawBGRCanvas(id);}}
+function bgrReset(){bgrCtx.putImageData(bgrOrigData,0,0);bgrUndoStack=[bgrCtx.getImageData(0,0,bgrCanvas.width,bgrCanvas.height)];}
+
+function applyBGR(){
+  if(!bgrLayer)return;
+  // Get current imagedata and create new image with transparency
+  const id=bgrCtx.getImageData(0,0,bgrCanvas.width,bgrCanvas.height);
+  const tmp=document.createElement('canvas');tmp.width=bgrCanvas.width;tmp.height=bgrCanvas.height;
+  const tc=tmp.getContext('2d');tc.putImageData(id,0,0);
+  // Scale to original image size
+  const orig=document.createElement('canvas');
+  orig.width=bgrLayer.cropW||bgrLayer.img.naturalWidth;
+  orig.height=bgrLayer.cropH||bgrLayer.img.naturalHeight;
+  const oc=orig.getContext('2d');oc.drawImage(tmp,0,0,orig.width,orig.height);
+  const newImg=new Image();
+  newImg.onload=()=>{
+    bgrLayer.img=newImg;bgrLayer.src=newImg.src;
+    bgrLayer.cropX=0;bgrLayer.cropY=0;bgrLayer.cropW=newImg.naturalWidth;bgrLayer.cropH=newImg.naturalHeight;
+    closeBGR();renderThumbs();draw();pushSnap();toast('✓ 背景を透過しました');
+  };
+  newImg.src=orig.toDataURL('image/png');
+}
+
+function closeBGR(){
+  document.getElementById('brm').classList.remove('open');
+  bgrCanvas?.removeEventListener('click',onBGRClick);
+  bgrCanvas?.removeEventListener('touchend',onBGRTouch);
+  bgrLayer=null;bgrCanvas=null;bgrCtx=null;
+}
+
+// ══════════════════════════════════════════
+// SNS
+// ══════════════════════════════════════════
+function updTx(){
+  const nm=document.getElementById('in').value,ym=document.getElementById('iy').value,tl=document.getElementById('it').value;
+  const tw=document.getElementById('itw').value,ig=document.getElementById('iig').value,tt=document.getElementById('itt').value;
+  S.sns={tw,ig,tt,ca:document.getElementById('ica').value};
+  const tls=S.layers.filter(l=>l.type==='text');
+  if(tls[0])tls[0].text=nm||'あなたの名前';
+  if(tls[1]){let s=ym;if(tl)s+=(s?'  |  ':'')+tl;tls[1].text=s||'コスプレイヤー';}
+  if(tls[2]){const p=[];if(S.show.tw&&tw)p.push(`𝕏 ${tw}`);if(S.show.ig&&ig)p.push(`📷 ${ig}`);if(S.show.tt&&tt)p.push(`🎵 ${tt}`);tls[2].text=p.join('   ')||'𝕏 @username';}
+  draw();
+}
+function onSI(k,v){S.sns[k]=v;updTx();if(S.show[k]&&v.trim())schedQR(k,v);else{S.qr.data[k]=null;draw();}}
+function togSNS(el,k){
+  el.classList.toggle('on');S.show[k]=el.classList.contains('on');
+  const fi=document.getElementById('i'+k);if(fi)fi.style.display=S.show[k]?'block':'none';
+  if(S.show[k]&&S.sns[k])schedQR(k,S.sns[k]);else{S.qr.data[k]=null;}
+  updTx();draw();
+}
+
+// ══════════════════════════════════════════
+// PHOTOS
+// ══════════════════════════════════════════
+function onPF(files){
+  [...files].forEach(f=>{
+    const r=new FileReader();
+    r.onload=ev=>{const img=new Image();img.onload=()=>{
+      const s=SZ[S.sz];
+      // Use a size that respects the image's own AR (not card AR)
+      // so it displays naturally. User can resize/crop separately.
+      const imgAR=img.naturalWidth/img.naturalHeight;
+      let dw=Math.round(Math.min(s.w*.5,img.naturalWidth));
+      let dh=Math.round(dw/imgAR);
+      // If too tall, scale down
+      if(dh>s.h*.8){dh=Math.round(s.h*.8);dw=Math.round(dh*imgAR);}
+      const id=nid++;
+      S.layers.unshift(mk('image',{id,img,src:ev.target.result,
+        x:Math.round((s.w-dw)/2),y:Math.round((s.h-dh)/2),
+        w:dw,h:dh,cropX:0,cropY:0,cropW:img.naturalWidth,cropH:img.naturalHeight}));
+      S.selId=id;renderLL();renderThumbs();renderPP();updOT();draw();pushSnap();
+      toast('📷 追加しました — 2本指ピンチで拡大縮小・移動できます');
+    };img.src=ev.target.result;};r.readAsDataURL(f);
+  });
+}
+
+function renderThumbs(){
+  const g=document.getElementById('thumbs');g.innerHTML='';
+  S.layers.filter(l=>l.type==='image').forEach(l=>{
+    const d=document.createElement('div');d.className='th2'+(l.id===S.selId?' sel':'');
+    d.innerHTML=`<img src="${l.src||''}"><div class="xb" onclick="event.stopPropagation();delL(${l.id})">✕</div>`;
+    d.addEventListener('click',()=>{S.selId=l.id;draw();renderLL();renderPP();updOT();renderThumbs();});
+    d.addEventListener('dblclick',()=>{S.selId=l.id;openMask();});
+    g.appendChild(d);
+  });
+}
+
+// ══════════════════════════════════════════
+// TEXT
+// ══════════════════════════════════════════
+function addTxtAt(pt){
+  const t=gth();const id=nid++;
+  S.layers.unshift(mk('text',{id,text:'テキスト',x:pt.x-80,y:pt.y-20,w:300,h:50,fs:36,color:t.tx}));
+  S.selId=id;S.mode='select';setMode('select');
+  draw();renderLL();renderPP();updOT();pushSnap();
+}
+
+// ══════════════════════════════════════════
+// LAYERS
+// ══════════════════════════════════════════
+function delL(id){S.layers=S.layers.filter(l=>l.id!==id);if(S.selId===id){S.selId=null;updOT();}draw();renderLL();renderThumbs();renderPP();pushSnap();}
+function delSel(){if(S.selId)delL(S.selId);}
+function moveZ(d){const i=S.layers.findIndex(l=>l.id===S.selId);if(i<0)return;const j=i+d;if(j<0||j>=S.layers.length)return;[S.layers[i],S.layers[j]]=[S.layers[j],S.layers[i]];renderLL();draw();}
+function rotSel(deg){const l=S.layers.find(x=>x.id===S.selId);if(l){l.rot=Math.round(((l.rot||0)+deg+360)%360);if(l.rot>180)l.rot-=360;draw();renderPP();pushSnap();}}
+
+function renderLL(){
+  const list=document.getElementById('ll');list.innerHTML='';
+  S.layers.forEach(l=>{
+    const d=document.createElement('div');d.className='li'+(l.id===S.selId?' act':'');
+    const th2=l.type==='image'?`<img class="lt" src="${l.src||''}">`:'<div class="lt">T</div>';
+    d.innerHTML=`${th2}<span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px">${l.type==='image'?'📷 画像':'✏ '+l.text.slice(0,10)}</span><span style="font-size:12px;cursor:pointer;opacity:.5;flex-shrink:0" onclick="event.stopPropagation();visL(${l.id})">${l.vis?'👁':'○'}</span>`;
+    d.addEventListener('click',e=>{S.selId=l.id;draw();renderLL();renderPP();updOT();renderThumbs();});
+    list.appendChild(d);
+  });
+}
+function visL(id){const l=S.layers.find(x=>x.id===id);if(l){l.vis=!l.vis;draw();renderLL();}}
+
+function renderPP(){
+  const p=document.getElementById('pp');
+  const l=S.layers.find(x=>x.id===S.selId);
+  if(!l){p.innerHTML='<div style="font-size:11px;color:var(--mut);text-align:center;padding:14px 0">オブジェクトを選択</div>';return;}
+  const W=cv.width,H=cv.height;
+  let h=`
+  <div class="sl"><div class="slh"><span>不透明度</span><span>${Math.round((l.op??1)*100)}%</span></div>
+  <input type="range" min="0" max="1" step="0.01" value="${l.op??1}" oninput="upd(${l.id},'op',parseFloat(this.value));this.previousElementSibling.children[1].textContent=Math.round(this.value*100)+'%'"></div>
+  <div class="sl"><div class="slh"><span>回転</span><span>${l.rot??0}°</span></div>
+  <input type="range" min="-180" max="180" step="1" value="${l.rot??0}" oninput="upd(${l.id},'rot',parseFloat(this.value));this.previousElementSibling.children[1].textContent=this.value+'°'"></div>
+  <div class="row2">
+  <div class="sl"><div class="slh"><span>X</span><span>${Math.round(l.x)}</span></div>
+  <input type="range" min="${-l.w}" max="${W}" step="1" value="${l.x}" oninput="upd(${l.id},'x',parseInt(this.value));this.previousElementSibling.children[1].textContent=this.value"></div>
+  <div class="sl"><div class="slh"><span>Y</span><span>${Math.round(l.y)}</span></div>
+  <input type="range" min="${-l.h}" max="${H}" step="1" value="${l.y}" oninput="upd(${l.id},'y',parseInt(this.value));this.previousElementSibling.children[1].textContent=this.value"></div>
+  </div><div class="row2">
+  <div class="sl"><div class="slh"><span>幅</span><span>${Math.round(l.w)}</span></div>
+  <input type="range" min="20" max="${W}" step="1" value="${l.w}" oninput="upd(${l.id},'w',parseInt(this.value));this.previousElementSibling.children[1].textContent=this.value"></div>
+  <div class="sl"><div class="slh"><span>高さ</span><span>${Math.round(l.h)}</span></div>
+  <input type="range" min="10" max="${H}" step="1" value="${l.h}" oninput="upd(${l.id},'h',parseInt(this.value));this.previousElementSibling.children[1].textContent=this.value"></div>
+  </div>`;
+  if(l.type==='image'){
+    h+=`<button class="tbtn" style="width:100%;margin-bottom:5px;font-size:11px" onclick="S.selId=${l.id};openBGR()">🪄 背景透過</button>
+    <button class="tbtn" style="width:100%;margin-bottom:5px;font-size:11px" onclick="S.selId=${l.id};openMask()">✂ 型抜き編集</button>
+    <button class="tbtn" style="width:100%;font-size:11px;color:var(--mut)" onclick="clearMask()">↺ 型抜きリセット</button>`;
+  }
+  if(l.type==='text'){
+    h+=`<label class="lbl">テキスト</label>
+    <input type="text" value="${l.text.replace(/"/g,'&quot;')}" oninput="upd(${l.id},'text',this.value)" style="margin-bottom:7px">
+    <div class="sl"><div class="slh"><span>フォントサイズ</span><span>${l.fs}px</span></div>
+    <input type="range" min="10" max="260" step="2" value="${l.fs}" oninput="upd(${l.id},'fs',parseInt(this.value));this.previousElementSibling.children[1].textContent=this.value+'px'"></div>
+    <label class="lbl">文字色</label>
+    <input type="color" value="${l.color.startsWith('rgba')?'#ffffff':l.color}" oninput="upd(${l.id},'color',this.value)" style="width:100%;height:32px;border:none;border-radius:7px;cursor:pointer;background:none;margin-bottom:6px">
+    <div class="tr"><span style="font-size:11px">太字</span><div class="tg2 ${l.bold?'on':''}" onclick="upd(${l.id},'bold',!S.layers.find(x=>x.id==${l.id}).bold);renderPP()"></div></div>
+    <div style="border-top:1px solid var(--brd);margin:7px 0;padding-top:7px">
+    <label class="lbl">── 下線 ──</label>
+    <div class="tr"><span style="font-size:11px">下線</span><div class="tg2 ${l.ul?'on':''}" onclick="upd(${l.id},'ul',!S.layers.find(x=>x.id==${l.id}).ul);renderPP()"></div></div>
+    <select onchange="upd(${l.id},'ulStyle',this.value)" style="margin-bottom:5px">
+      <option value="solid" ${l.ulStyle==='solid'?'selected':''}>─ 実線</option>
+      <option value="dashed" ${l.ulStyle==='dashed'?'selected':''}>- - 破線</option>
+      <option value="dotted" ${l.ulStyle==='dotted'?'selected':''}>・・点線</option>
+      <option value="double" ${l.ulStyle==='double'?'selected':''}>═ 二重線</option>
+      <option value="wavy" ${l.ulStyle==='wavy'?'selected':''}>〜 波線</option>
+    </select>
+    <div class="row2">
+    <div><label class="lbl">下線色</label><input type="color" value="${l.ulColor.startsWith('rgba')?'#ffffff':l.ulColor}" oninput="upd(${l.id},'ulColor',this.value)" style="width:100%;height:28px;border:none;border-radius:6px;cursor:pointer;background:none"></div>
+    <div class="sl"><label class="lbl">太さ</label><input type="range" min="1" max="12" step="1" value="${l.ulW}" oninput="upd(${l.id},'ulW',parseInt(this.value))"></div>
+    </div></div>
+    <div style="border-top:1px solid var(--brd);margin:7px 0;padding-top:7px">
+    <label class="lbl">── アウトライン ──</label>
+    <div class="tr"><span style="font-size:11px">縁取り</span><div class="tg2 ${l.outline?'on':''}" onclick="upd(${l.id},'outline',!S.layers.find(x=>x.id==${l.id}).outline);renderPP()"></div></div>
+    <div class="row2">
+    <div><label class="lbl">縁色</label><input type="color" value="${l.outColor}" oninput="upd(${l.id},'outColor',this.value)" style="width:100%;height:28px;border:none;border-radius:6px;cursor:pointer;background:none"></div>
+    <div class="sl"><label class="lbl">太さ</label><input type="range" min="1" max="20" step="1" value="${l.outW}" oninput="upd(${l.id},'outW',parseInt(this.value))"></div>
+    </div></div>`;
+  }
+  h+=`<button class="tbtn" style="width:100%;margin-top:7px;font-size:11px;color:var(--pink);border-color:rgba(255,107,157,.3)" onclick="delL(${l.id})">🗑 削除</button>`;
+  p.innerHTML=h;
+}
+function upd(id,k,v){const l=S.layers.find(x=>x.id===id);if(l){l[k]=v;draw();}}
+function updOT(){document.getElementById('ot').classList.toggle('show',!!S.selId);}
+
+// ══════════════════════════════════════════
+// MASK EDITOR
+// ══════════════════════════════════════════
+// ══════════════════════════════════════════
+// MASK / SHAPE EDITOR — dual mode
+// ══════════════════════════════════════════
+// Shapes that use "simple transform" mode (shape preserved, just resize/move/rotate)
+const SIMPLE_SHAPES=new Set(['circle','oval','heart','star5','arch','rounded']);
+// Shapes that use vertex edit mode
+const VERTEX_SHAPES=new Set(['triangle','diamond','pentagon','hexagon','custom']);
+
+let mmSimple={x:0,y:0,w:0,h:0,rot:0}; // normalized 0-1 within canvas
+let mmSimpleDrag=null,mmSimpleDS={x:0,y:0},mmSimpleDF={};
+let mmSCv=null,mmSCx=null; // simple mode canvas
+
+function defPts(sh){
+  const circPts=n=>Array.from({length:n},(_,i)=>{const a=i*Math.PI*2/n-Math.PI/2;return{x:.5+.5*Math.cos(a),y:.5+.5*Math.sin(a)};});
+  const polyNm=(n,off)=>Array.from({length:n},(_,i)=>{const a=i*Math.PI*2/n+off;return{x:.5+.5*Math.cos(a),y:.5+.5*Math.sin(a)};});
+  const starNm=(n,r,ir)=>Array.from({length:n*2},(_,i)=>{const a=i*Math.PI/n-Math.PI/2,rd=i%2?ir:r;return{x:.5+rd*Math.cos(a)/.5*.5,y:.5+rd*Math.sin(a)/.5*.5};});
+  const heartPts=n=>Array.from({length:n},(_,i)=>{const t2=i/n*Math.PI*2+Math.PI,hx=16*Math.pow(Math.sin(t2),3)/16,hy=(13*Math.cos(t2)-5*Math.cos(2*t2)-2*Math.cos(3*t2)-Math.cos(4*t2))/16;return{x:.5+hx*.44,y:.5-hy*.44};});
+  switch(sh){
+    case 'circle':return circPts(24);
+    case 'heart':return heartPts(28);
+    case 'star5':return starNm(5,.5,.22);
+    case 'triangle':return[{x:.5,y:0},{x:1,y:1},{x:0,y:1}];
+    case 'diamond':return[{x:.5,y:0},{x:1,y:.5},{x:.5,y:1},{x:0,y:.5}];
+    case 'pentagon':return polyNm(5,-Math.PI/2);
+    case 'hexagon':return polyNm(6,0);
+    case 'rounded':return[{x:0,y:0},{x:.5,y:0},{x:1,y:0},{x:1,y:.5},{x:1,y:1},{x:.5,y:1},{x:0,y:1},{x:0,y:.5}];
+    case 'oval':return circPts(16);
+    case 'arch':{const p=[{x:0,y:1},{x:0,y:.7},{x:0,y:.5}];for(let i=0;i<=12;i++){const a=Math.PI+i*(Math.PI/12);p.push({x:.5+.5*Math.cos(a),y:.5+.5*Math.sin(a)});}p.push({x:1,y:.5},{x:1,y:.7},{x:1,y:1});return p;}
+    default:return[{x:0,y:0},{x:.5,y:0},{x:1,y:0},{x:1,y:.5},{x:1,y:1},{x:.5,y:1},{x:0,y:1},{x:0,y:.5}];
+  }
+}
+
+function openMask(){
+  const l=S.layers.find(x=>x.id===S.selId);
+  if(!l||l.type!=='image'){toast('画像レイヤーを選択してください');return;}
+  mLayer=l;
+  // IMPORTANT: mShape is already set by pshp() before calling openMask().
+  // Only fall back to layer shape if mShape is empty/none (e.g. called directly from toolbar).
+  // If called from toolbar (not pshp), use layer's current shape or default
+  if(!mShape||mShape==='none'){
+    mShape=l.shape&&l.shape!=='none'?l.shape:'circle';
+  }
+
+  const shapeNames={circle:'丸',oval:'楕円',heart:'ハート',star5:'星',arch:'アーチ',rounded:'角丸',
+    triangle:'三角',diamond:'菱形',pentagon:'五角形',hexagon:'六角形',custom:'頂点自由編集'};
+  document.getElementById('mm-title').textContent=`✂ 型抜き — ${shapeNames[mShape]||mShape}`;
+
+  if(SIMPLE_SHAPES.has(mShape)){
+    openMaskSimple(l);
+  } else {
+    openMaskVertex(l);
+  }
+  document.getElementById('mm').classList.add('open');
+}
+
+// ── SIMPLE MODE ──
+function openMaskSimple(l){
+  document.getElementById('mm-simple').style.display='flex';
+  document.getElementById('mm-vertex').style.display='none';
+  document.getElementById('mm-hint').textContent='📦 枠をドラッグして位置・サイズを調整。角のハンドルで大きさ変更。';
+
+  mmSCv=document.getElementById('mm-simple-cv');
+  mmSCx=mmSCv.getContext('2d');
+
+  const maxW=Math.min(window.innerWidth-28,500);
+  const maxH=Math.min(window.innerHeight-300,420);
+  const imgAR=l.w/l.h;
+  let cW=maxW,cH=Math.round(maxW/imgAR);
+  if(cH>maxH){cH=maxH;cW=Math.round(maxH*imgAR);}
+  mmSCv.width=cW;mmSCv.height=cH;
+
+  // Draw image
+  mmSCx.clearRect(0,0,cW,cH);
+  if(l.img){
+    mmSCx.globalAlpha=.55;
+    mmSCx.drawImage(l.img,l.cropX||0,l.cropY||0,l.cropW||l.img.naturalWidth,l.cropH||l.img.naturalHeight,0,0,cW,cH);
+    mmSCx.globalAlpha=1;
+  }
+
+  // Init shape box: restore from previous maskBox if present, else center 70%
+  if(l.maskBox&&l.shape===mShape){
+    mmSimple={x:l.maskBox.rx,y:l.maskBox.ry,w:l.maskBox.rw,h:l.maskBox.rh,rot:l.maskBox.rot||0};
+  } else {
+    const initW=Math.round(cW*.72),initH=Math.round(cH*.72);
+    mmSimple={
+      x:(cW-initW)/2/cW, y:(cH-initH)/2/cH,
+      w:initW/cW, h:initH/cH, rot:0
+    };
+  }
+  document.getElementById('mm-rot-sl').value=mmSimple.rot;
+  document.getElementById('mm-rot-lbl').textContent=mmSimple.rot+'°';
+
+  mmUpdateSimpleBox();
+  mmDrawSimpleShape();
+  setupSimpleDrag();
+}
+
+function mmUpdateSimpleBox(){
+  const cW=mmSCv.width,cH=mmSCv.height;
+  const box=document.getElementById('mm-shape-box');
+  const x=Math.round(mmSimple.x*cW),y=Math.round(mmSimple.y*cH);
+  const w=Math.round(mmSimple.w*cW),h=Math.round(mmSimple.h*cH);
+  box.style.left=x+'px';box.style.top=y+'px';
+  box.style.width=w+'px';box.style.height=h+'px';
+  // Draw shape preview inside box using SVG
+  mmDrawSimpleShape();
+}
+
+function mmDrawSimpleShape(){
+  if(!mmSCv||!mLayer)return;
+  const cW=mmSCv.width,cH=mmSCv.height;
+  const img=mLayer.img;
+  const sx=mLayer.cropX||0,sy=mLayer.cropY||0;
+  const sw=mLayer.cropW||(img?img.naturalWidth:cW);
+  const sh2=mLayer.cropH||(img?img.naturalHeight:cH);
+
+  mmSCx.clearRect(0,0,cW,cH);
+
+  // ── Step 1: Draw full image dimmed (outside area = grayed out) ──
+  if(img){
+    mmSCx.drawImage(img,sx,sy,sw,sh2,0,0,cW,cH);
+    // Dark overlay on entire canvas
+    mmSCx.fillStyle='rgba(0,0,0,0.58)';
+    mmSCx.fillRect(0,0,cW,cH);
+  } else {
+    mmSCx.fillStyle='#1a1a2e';mmSCx.fillRect(0,0,cW,cH);
+  }
+
+  const bx=Math.round(mmSimple.x*cW),by=Math.round(mmSimple.y*cH);
+  const bw=Math.max(4,Math.round(mmSimple.w*cW));
+  const bh=Math.max(4,Math.round(mmSimple.h*cH));
+
+  // ── Step 2: Draw full-brightness image clipped to shape ──
+  if(img){
+    mmSCx.save();
+    // Rotate around box center
+    mmSCx.translate(bx+bw/2,by+bh/2);
+    if(mmSimple.rot)mmSCx.rotate(mmSimple.rot*Math.PI/180);
+    mmSCx.translate(-bw/2,-bh/2);
+    // Clip to shape (shape path in local box coords 0,0,bw,bh)
+    drawShapePathOnCtx(mmSCx,0,0,bw,bh,mShape);
+    mmSCx.clip();
+    // Draw image ALIGNED with background: offset -bx,-by so it matches
+    mmSCx.drawImage(img,sx,sy,sw,sh2,-bx,-by,cW,cH);
+    mmSCx.restore();
+  }
+
+  // ── Step 3: Dashed outline of the shape ──
+  mmSCx.save();
+  mmSCx.translate(bx+bw/2,by+bh/2);
+  if(mmSimple.rot)mmSCx.rotate(mmSimple.rot*Math.PI/180);
+  mmSCx.translate(-bw/2,-bh/2);
+  drawShapePathOnCtx(mmSCx,0,0,bw,bh,mShape);
+  mmSCx.strokeStyle='#e0aaff';
+  mmSCx.lineWidth=3;
+  mmSCx.setLineDash([8,4]);
+  mmSCx.stroke();
+  mmSCx.setLineDash([]);
+  mmSCx.restore();
+}
+
+// Draw shape path on any context (reusable)
+function drawShapePathOnCtx(c,x,y,w,h,sh){
+  c.beginPath();
+  const cx2=x+w/2,cy2=y+h/2;
+  switch(sh){
+    case 'circle':
+      c.ellipse(cx2,cy2,w/2,h/2,0,0,Math.PI*2);
+      break;
+    case 'oval':
+      c.ellipse(cx2,cy2,w/2,h/2,0,0,Math.PI*2);
+      break;
+    case 'heart':{
+      // Classic heart: two bumps at top, point at bottom
+      c.moveTo(cx2, y+h);                            // bottom tip
+      // Left side → up to left bump
+      c.bezierCurveTo(x,       y+h*0.7,   x,       y+h*0.3,   x+w*0.25, y+h*0.15);
+      // Left bump arc → center dip
+      c.bezierCurveTo(x+w*0.4, y+h*0.05,  cx2,     y+h*0.1,   cx2,      y+h*0.3);
+      // Center dip → right bump arc
+      c.bezierCurveTo(cx2,     y+h*0.1,   x+w*0.6, y+h*0.05,  x+w*0.75, y+h*0.15);
+      // Right bump → down to bottom tip
+      c.bezierCurveTo(x+w,     y+h*0.3,   x+w,     y+h*0.7,   cx2,      y+h);
+      c.closePath();
+      break;}
+    case 'star5':{
+      const r=Math.min(w,h)/2,ir=r*0.42;
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/5-Math.PI/2,rd=i%2?ir:r;
+        i?c.lineTo(cx2+Math.cos(a)*rd,cy2+Math.sin(a)*rd)
+         :c.moveTo(cx2+Math.cos(a)*rd,cy2+Math.sin(a)*rd);
+      }
+      c.closePath();
+      break;}
+    case 'arch':
+      c.moveTo(x,y+h);c.lineTo(x,y+h*0.5);
+      c.arc(cx2,y+h*0.5,w/2,Math.PI,0);
+      c.lineTo(x+w,y+h);c.closePath();
+      break;
+    case 'rounded':{
+      const r=Math.min(w,h)*0.22;
+      c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.arcTo(x+w,y,x+w,y+r,r);
+      c.lineTo(x+w,y+h-r);c.arcTo(x+w,y+h,x+w-r,y+h,r);
+      c.lineTo(x+r,y+h);c.arcTo(x,y+h,x,y+h-r,r);
+      c.lineTo(x,y+r);c.arcTo(x,y,x+r,y,r);c.closePath();break;}
+    default:
+      c.rect(x,y,w,h);
+  }
+}
+
+function setupSimpleDrag(){
+  const box=document.getElementById('mm-shape-box');
+  const handles={'mmh-tl':'tl','mmh-tr':'tr','mmh-bl':'bl','mmh-br':'br'};
+  const getP=e=>{const t2=e.touches?e.touches[0]:e;const r=mmSCv.getBoundingClientRect();return{x:t2.clientX-r.left,y:t2.clientY-r.top};};
+  const startDrag=(dir,e)=>{
+    e.preventDefault();e.stopPropagation();
+    const p=getP(e);
+    mmSimpleDrag=dir;mmSimpleDS={x:p.x,y:p.y};mmSimpleDF={...mmSimple};
+    const mv=e2=>{
+      e2.preventDefault();
+      const p2=getP(e2);
+      const cW=mmSCv.width,cH=mmSCv.height;
+      const dx=(p2.x-mmSimpleDS.x)/cW,dy=(p2.y-mmSimpleDS.y)/cH;
+      if(dir==='move'){
+        mmSimple.x=Math.max(0,Math.min(1-mmSimple.w,mmSimpleDF.x+dx));
+        mmSimple.y=Math.max(0,Math.min(1-mmSimple.h,mmSimpleDF.y+dy));
+      } else {
+        // Corner resize — keep within canvas
+        let nw=mmSimpleDF.w,nh=mmSimpleDF.h,nx=mmSimpleDF.x,ny=mmSimpleDF.y;
+        const minSz=40/Math.max(cW,cH);
+        if(dir==='br'){nw=Math.max(minSz,mmSimpleDF.w+dx);nh=Math.max(minSz,mmSimpleDF.h+dy);}
+        else if(dir==='bl'){nx=mmSimpleDF.x+dx;nw=Math.max(minSz,mmSimpleDF.w-dx);nh=Math.max(minSz,mmSimpleDF.h+dy);}
+        else if(dir==='tr'){nw=Math.max(minSz,mmSimpleDF.w+dx);ny=mmSimpleDF.y+dy;nh=Math.max(minSz,mmSimpleDF.h-dy);}
+        else if(dir==='tl'){nx=mmSimpleDF.x+dx;ny=mmSimpleDF.y+dy;nw=Math.max(minSz,mmSimpleDF.w-dx);nh=Math.max(minSz,mmSimpleDF.h-dy);}
+        nx=Math.max(0,nx);ny=Math.max(0,ny);
+        if(nx+nw>1)nw=1-nx;if(ny+nh>1)nh=1-ny;
+        mmSimple={...mmSimple,x:nx,y:ny,w:nw,h:nh};
+      }
+      mmUpdateSimpleBox();
+    };
+    const en=()=>{mmSimpleDrag=null;document.removeEventListener('mousemove',mv);document.removeEventListener('touchmove',mv);document.removeEventListener('mouseup',en);document.removeEventListener('touchend',en);};
+    document.addEventListener('mousemove',mv,{passive:false});document.addEventListener('touchmove',mv,{passive:false});
+    document.addEventListener('mouseup',en);document.addEventListener('touchend',en);
+  };
+  // Frame drag
+  box.onmousedown=e=>{if(e.target===box)startDrag('move',e);};
+  box.ontouchstart=e=>{if(e.target===box)startDrag('move',e);};
+  // Corner handles
+  Object.entries(handles).forEach(([id,dir])=>{
+    const h=document.getElementById(id);if(!h)return;
+    h.onmousedown=e=>startDrag(dir,e);
+    h.ontouchstart=e=>startDrag(dir,e);
+  });
+}
+
+function mmRotChange(v){
+  mmSimple.rot=v;
+  document.getElementById('mm-rot-lbl').textContent=v+'°';
+  mmDrawSimpleShape();
+}
+
+// ── VERTEX MODE ──
+function openMaskVertex(l){
+  document.getElementById('mm-simple').style.display='none';
+  document.getElementById('mm-vertex').style.display='flex';
+  const vname=(mShape==='custom')?'自由な形':'形の頂点';document.getElementById('mm-hint').textContent=`● 各〇をドラッグして${vname}を調整。増やしたり減らしたりはできません。`;
+
+  mPts=l.mPts?.length?l.mPts.map(p=>({...p})):defPts(mShape);
+  const maxW=Math.min(window.innerWidth-28,520),maxH=Math.min(window.innerHeight-240,440);
+  const ar=l.h/l.w;let mW=maxW,mH=Math.round(maxW*ar);if(mH>maxH){mH=maxH;mW=Math.round(mH/ar);}
+  mCv.width=mW;mCv.height=mH;
+  drawMask();buildHandles();
+}
+
+function drawMask(){
+  const mW=mCv.width,mH=mCv.height;mCx.clearRect(0,0,mW,mH);mCx.fillStyle='#111';mCx.fillRect(0,0,mW,mH);
+  if(mLayer&&mLayer.img){mCx.globalAlpha=.45;mCx.drawImage(mLayer.img,mLayer.cropX||0,mLayer.cropY||0,mLayer.cropW||mLayer.img.naturalWidth,mLayer.cropH||mLayer.img.naturalHeight,0,0,mW,mH);mCx.globalAlpha=1;}
+  mCx.beginPath();mPts.forEach((p,i)=>{i===0?mCx.moveTo(p.x*mW,p.y*mH):mCx.lineTo(p.x*mW,p.y*mH);});
+  mCx.closePath();mCx.fillStyle='rgba(199,125,255,.25)';mCx.fill();
+  mCx.strokeStyle='#c77dff';mCx.lineWidth=2;mCx.setLineDash([5,3]);mCx.stroke();mCx.setLineDash([]);
+}
+
+function buildHandles(){
+  const wrap=document.getElementById('mcp');wrap.querySelectorAll('.ph').forEach(h=>h.remove());
+  const mW=mCv.width,mH=mCv.height;
+  mPts.forEach((p,idx)=>{
+    const h=document.createElement('div');h.className='ph';
+    h.style.left=(p.x*mW)+'px';h.style.top=(p.y*mH)+'px';
+    let sx=0,sy=0,ox=0,oy=0;
+    const start=e=>{e.preventDefault();const t2=e.touches?e.touches[0]:e;sx=t2.clientX;sy=t2.clientY;ox=mPts[idx].x;oy=mPts[idx].y;document.addEventListener('mousemove',mv,{passive:false});document.addEventListener('touchmove',mv,{passive:false});document.addEventListener('mouseup',en);document.addEventListener('touchend',en);};
+    const mv=e=>{e.preventDefault();const t2=e.touches?e.touches[0]:e;mPts[idx]={x:Math.max(0,Math.min(1,ox+(t2.clientX-sx)/mW)),y:Math.max(0,Math.min(1,oy+(t2.clientY-sy)/mH))};h.style.left=(mPts[idx].x*mW)+'px';h.style.top=(mPts[idx].y*mH)+'px';drawMask();};
+    const en=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('touchmove',mv);document.removeEventListener('mouseup',en);document.removeEventListener('touchend',en);};
+    h.addEventListener('mousedown',start);h.addEventListener('touchstart',start,{passive:false});
+    wrap.appendChild(h);
+  });
+}
+
+function resetMask(){
+  if(SIMPLE_SHAPES.has(mShape)&&mmSCv){
+    const cW=mmSCv.width,cH=mmSCv.height;
+    const initW=Math.round(cW*.72),initH=Math.round(cH*.72);
+    mmSimple={x:(cW-initW)/2/cW,y:(cH-initH)/2/cH,w:initW/cW,h:initH/cH,rot:0};
+    document.getElementById('mm-rot-sl').value=0;
+    document.getElementById('mm-rot-lbl').textContent='0°';
+    mmUpdateSimpleBox();
+    mmDrawSimpleShape();
+  } else {
+    mPts=defPts(mShape);drawMask();buildHandles();
+  }
+}
+
+function applyMask(){
+  if(!mLayer||!mLayer.img)return;
+  // "Bake" approach: render masked image to transparent PNG, replace layer.
+  // This means resize/move/pinch all work perfectly on the result.
+  const layerW=mLayer.w,layerH=mLayer.h;
+  const out=document.createElement('canvas');
+  out.width=layerW;out.height=layerH;
+  const oc=out.getContext('2d');
+  const srcX=mLayer.cropX||0,srcY=mLayer.cropY||0;
+  const srcW=mLayer.cropW||mLayer.img.naturalWidth;
+  const srcH=mLayer.cropH||mLayer.img.naturalHeight;
+
+  oc.clearRect(0,0,layerW,layerH);
+  oc.save();
+
+  if(SIMPLE_SHAPES.has(mShape)&&mmSCv){
+    // Box coords in layer pixel space
+    const bx=Math.round(mmSimple.x*layerW);
+    const by=Math.round(mmSimple.y*layerH);
+    const bw=Math.max(4,Math.round(mmSimple.w*layerW));
+    const bh=Math.max(4,Math.round(mmSimple.h*layerH));
+    // Rotate around box center
+    oc.translate(bx+bw/2,by+bh/2);
+    if(mmSimple.rot)oc.rotate(mmSimple.rot*Math.PI/180);
+    oc.translate(-bw/2,-bh/2);
+    // Clip to shape in box-local coords
+    drawShapePathOnCtx(oc,0,0,bw,bh,mShape);
+    oc.clip();
+    // Draw full image aligned with background (image fills whole layer)
+    // We translate so image coordinate (-bx,-by) aligns
+    oc.drawImage(mLayer.img,srcX,srcY,srcW,srcH,-bx,-by,layerW,layerH);
+    // Shrink layer to bounding box of shape
+    // (keep layer position centered on box)
+    const finalL=mLayer;
+    oc.restore();
+    const resultData=out.toDataURL('image/png');
+    const newImg=new Image();
+    newImg.onload=()=>{
+      // Reposition layer to just cover the bounding box
+      const origCx=finalL.x+finalL.w/2,origCy=finalL.y+finalL.h/2;
+      finalL.img=newImg;finalL.src=resultData;
+      finalL.cropX=0;finalL.cropY=0;
+      finalL.cropW=layerW;finalL.cropH=layerH;
+      finalL.shape='none';finalL.mPts=null;finalL.maskBox=null;
+      finalL.x=Math.round(origCx-layerW/2);
+      finalL.y=Math.round(origCy-layerH/2);
+      closeMask();renderThumbs();draw();pushSnap();
+      toast('✓ 型抜き完了！ピンチで拡大縮小できます');
+    };
+    newImg.src=resultData;
+    return;
+  } else {
+    // Vertex mode
+    if(!mPts||mPts.length<3){closeMask();return;}
+    oc.beginPath();
+    mPts.forEach((p,i)=>{
+      const px=p.x*layerW,py=p.y*layerH;
+      i===0?oc.moveTo(px,py):oc.lineTo(px,py);
+    });
+    oc.closePath();oc.clip();
+    oc.drawImage(mLayer.img,srcX,srcY,srcW,srcH,0,0,layerW,layerH);
+    oc.restore();
+  }
+
+  const resultData=out.toDataURL('image/png');
+  const finalL=mLayer;
+  const newImg=new Image();
+  newImg.onload=()=>{
+    finalL.img=newImg;finalL.src=resultData;
+    finalL.cropX=0;finalL.cropY=0;
+    finalL.cropW=layerW;finalL.cropH=layerH;
+    finalL.shape='none';finalL.mPts=null;finalL.maskBox=null;
+    closeMask();renderThumbs();draw();pushSnap();
+    toast('✓ 型抜き完了！ピンチで拡大縮小できます');
+  };
+  newImg.src=resultData;
+}
+
+function closeMask(){
+  document.getElementById('mm').classList.remove('open');
+  document.getElementById('mm-simple').style.display='none';
+  document.getElementById('mm-vertex').style.display='none';
+  mmSCv=null;mmSCx=null;
+  // Reset mShape so next call to openMask via toolbar uses layer shape
+  mShape='none';
+}
+
+function clearMask(){
+  const l=S.layers.find(x=>x.id===S.selId);
+  if(l&&l.type==='image'){l.mPts=null;l.shape='none';l.maskBox=null;draw();}
+  document.querySelectorAll('.sb2').forEach(b=>b.classList.toggle('act',b.dataset.s==='none'));
+}
+
+function pshp(btn){
+  document.querySelectorAll('.sb2').forEach(b=>b.classList.remove('act'));btn.classList.add('act');
+  const sh=btn.dataset.s;
+  const l=S.layers.find(x=>x.id===S.selId);
+  if(!l||l.type!=='image'){toast('画像レイヤーを選択してください');return;}
+  if(sh==='none'){l.shape='none';l.mPts=null;l.maskBox=null;draw();return;}
+  mShape=sh; // Set FIRST — openMask must NOT override this
+  openMask();
+}
+
+// ══════════════════════════════════════════
+// CANVAS EVENTS
+// ══════════════════════════════════════════
+function setupEv(){
+  cv.addEventListener('mousedown',dn,{passive:false});
+  cv.addEventListener('mousemove',mv2,{passive:false});
+  cv.addEventListener('mouseup',up);
+  cv.addEventListener('dblclick',db);
+  cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.deltaY>0?-.08:.08);},{passive:false});
+  cv.addEventListener('touchstart',ts,{passive:false});
+  cv.addEventListener('touchmove',tm,{passive:false});
+  cv.addEventListener('touchend',te,{passive:false});
+}
+function pt(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*(cv.width/r.width),y:(e.clientY-r.top)*(cv.height/r.height)};}
+
+function ts(e){
+  e.preventDefault();
+  if(e.touches.length===2){
+    const t0=e.touches[0],t1=e.touches[1];
+    const p1=pt(t0),p2=pt(t1);
+    const mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
+    const dist=Math.hypot(p2.x-p1.x,p2.y-p1.y);
+    const clientDist=Math.hypot(t0.clientX-t1.clientX,t0.clientY-t1.clientY);
+
+    // Priority 1: selected layer → 2-finger to resize, move, AND rotate
+    const selLayer=S.layers.find(l=>l.id===S.selId);
+    if(selLayer){
+      const initAngle=Math.atan2(p2.y-p1.y,p2.x-p1.x)*180/Math.PI;
+      objPinch={on:true,d:dist,
+        ox:selLayer.x,oy:selLayer.y,ow:selLayer.w,oh:selLayer.h,
+        mx:mid.x,my:mid.y,pmx:mid.x,pmy:mid.y,
+        angle:initAngle,orot:selLayer.rot||0};
+      drag.on=false;return;
+    }
+    // Priority 2: QR visible near midpoint
+    const hasVisibleQR=['tw','ig','tt','ca'].some(k=>S.show[k]&&S.qr.data[k]);
+    const qrKey=qrHit(mid);
+    if(qrKey||hasVisibleQR){
+      qrPinch.on=true;qrPinch.d=dist;qrPinch.startSz=S.qr.sz;
+      drag.on=false;return;
+    }
+    // Priority 3: zoom canvas
+    pinch.on=true;pinch.d=clientDist;
+    drag.on=false;return;
+  }
+  const now=Date.now();
+  if(now-lastTap<350){db2(pt(e.touches[0]));lastTap=0;return;}
+  lastTap=now;dn2(pt(e.touches[0]));
+}
+function tm(e){
+  e.preventDefault();
+  if(e.touches.length===2){
+    const t0=e.touches[0],t1=e.touches[1];
+    const p1=pt(t0),p2=pt(t1);
+    const nd=Math.hypot(p2.x-p1.x,p2.y-p1.y);
+    const ndC=Math.hypot(t0.clientX-t1.clientX,t0.clientY-t1.clientY);
+    const mid={x:(p1.x+p2.x)/2,y:(p1.y+p2.y)/2};
+
+    // Object pinch: resize + move + rotate selected layer
+    if(objPinch.on){
+      const ratio=nd/objPinch.d;
+      const l=S.layers.find(x=>x.id===S.selId);
+      if(l){
+        // Resize from original center
+        const nw=Math.max(30,Math.round(objPinch.ow*ratio));
+        const nh=Math.max(20,Math.round(objPinch.oh*ratio));
+        const origCx=objPinch.ox+objPinch.ow/2;
+        const origCy=objPinch.oy+objPinch.oh/2;
+        // Move: translate by midpoint delta
+        const dmx=mid.x-objPinch.mx;
+        const dmy=mid.y-objPinch.my;
+        l.w=nw;l.h=nh;
+        l.x=Math.round(origCx-nw/2+dmx);
+        l.y=Math.round(origCy-nh/2+dmy);
+        // Rotate: angle delta between current and initial finger angle
+        const curAngle=Math.atan2(p2.y-p1.y,p2.x-p1.x)*180/Math.PI;
+        let dAngle=curAngle-objPinch.angle;
+        // Normalize angle delta to -180..180
+        while(dAngle>180)dAngle-=360;while(dAngle<-180)dAngle+=360;
+        l.rot=Math.round((objPinch.orot+dAngle)*10)/10;
+        draw();renderPP();
+      }
+      return;
+    }
+    // QR pinch
+    if(qrPinch.on){
+      const ratio=nd/qrPinch.d;
+      S.qr.sz=Math.max(0.05,Math.min(0.4,qrPinch.startSz*ratio));
+      document.getElementById('qrsz-sl').value=Math.round(S.qr.sz*100);
+      document.getElementById('qrsz-lbl').textContent=Math.round(S.qr.sz*100)+'%';
+      // Also move QRs if they were manually placed
+      draw();return;
+    }
+    // Canvas zoom
+    if(pinch.on){
+      zoom((ndC-pinch.d)*.002);pinch.d=ndC;return;
+    }
+  }
+  if(e.touches.length===1)mv2(e.touches[0]);
+}
+function te(e){
+  if(objPinch.on){objPinch.on=false;pushSnap();}
+  if(qrPinch.on){qrPinch.on=false;pushSnap();}
+  pinch.on=false;up();
+}
+function dn(e){e.preventDefault();dn2(pt(e));}
+function mv2(e){
+  if(qrDrag.on){
+    const p2=pt(e),dx=p2.x-qrDrag.sx,dy=p2.y-qrDrag.sy;
+    const W=cv.width,H=cv.height;
+    const isPortrait=H>W;
+    let sz=Math.round(Math.min(W,H)*(S.qr.sz||0.11));
+    if(isPortrait)sz=Math.min(sz,Math.round(W*.3));
+    const lblH=Math.round(sz*.22);
+    const newX=Math.max(0,Math.min(W-sz,qrDrag.ox+dx));
+    const newY=Math.max(0,Math.min(H-sz-lblH,qrDrag.oy+dy));
+    S.qr.pos[qrDrag.key]={rx:newX/W,ry:newY/H};
+    draw();return;
+  }
+  if(!drag.on||!drag.obj)return;
+  const p2=pt(e),dx=p2.x-drag.sx,dy=p2.y-drag.sy,o=drag.obj,h2=drag.handle;
+  if(drag.mode==='move'){o.x=drag.ox+dx;o.y=drag.oy+dy;}
+  else{
+    if(h2==='br'){o.w=Math.max(20,drag.ow+dx);o.h=Math.max(10,drag.oh+dy);}
+    else if(h2==='bl'){o.x=drag.ox+dx;o.w=Math.max(20,drag.ow-dx);o.h=Math.max(10,drag.oh+dy);}
+    else if(h2==='tr'){o.w=Math.max(20,drag.ow+dx);o.y=drag.oy+dy;o.h=Math.max(10,drag.oh-dy);}
+    else if(h2==='tl'){o.x=drag.ox+dx;o.y=drag.oy+dy;o.w=Math.max(20,drag.ow-dx);o.h=Math.max(10,drag.oh-dy);}
+    else if(h2==='tm'){o.y=drag.oy+dy;o.h=Math.max(10,drag.oh-dy);}
+    else if(h2==='bm'){o.h=Math.max(10,drag.oh+dy);}
+    else if(h2==='ml'){o.x=drag.ox+dx;o.w=Math.max(20,drag.ow-dx);}
+    else if(h2==='mr'){o.w=Math.max(20,drag.ow+dx);}
+  }draw();
+}
+function up(){
+  if(qrDrag.on){qrDrag.on=false;pushSnap();draw();return;}
+  drag.on=false;drag.obj=null;renderPP();pushSnap();
+}
+function db(e){db2(pt(e));}
+function db2(p){
+  const hit=htTest(p);if(!hit)return;
+  if(hit.type==='image'){S.selId=hit.id;openMask();}
+  else if(hit.type==='text'){const v=prompt('テキストを編集',hit.text);if(v!==null){hit.text=v;draw();pushSnap();}}
+}
+function dn2(p){
+  if(S.mode==='text'){addTxtAt(p);return;}
+  const qrKey=qrHit(p);
+  if(qrKey){
+    const r=qrRects[qrKey];
+    const ox=r?r.qx:0,oy=r?r.qy:0;
+    qrDrag={on:true,key:qrKey,sx:p.x,sy:p.y,ox,oy};
+    S.selId=null;draw();renderLL();renderPP();updOT();return;
+  }
+  const sel=S.layers.find(x=>x.id===S.selId);
+  if(sel){const h2=getHnd(p,sel);if(h2){drag={on:true,obj:sel,mode:'resize',handle:h2,sx:p.x,sy:p.y,ox:sel.x,oy:sel.y,ow:sel.w,oh:sel.h};return;}}
+  const hit=htTest(p);
+  if(hit){S.selId=hit.id;drag={on:true,obj:hit,mode:'move',handle:null,sx:p.x,sy:p.y,ox:hit.x,oy:hit.y,ow:hit.w,oh:hit.h};}
+  else S.selId=null;
+  draw();renderLL();renderPP();updOT();renderThumbs();
+}
+function htTest(p){for(const l of S.layers){if(!l.vis)continue;if(p.x>=l.x&&p.x<=l.x+l.w&&p.y>=l.y&&p.y<=l.y+l.h)return l;}return null;}
+function getHnd(p,l){
+  const T=Math.max(18,20/S.zoom);
+  const h={tl:[l.x,l.y],tr:[l.x+l.w,l.y],bl:[l.x,l.y+l.h],br:[l.x+l.w,l.y+l.h],tm:[l.x+l.w/2,l.y],bm:[l.x+l.w/2,l.y+l.h],ml:[l.x,l.y+l.h/2],mr:[l.x+l.w,l.y+l.h/2]};
+  for(const[k,[hx,hy]] of Object.entries(h))if(Math.abs(p.x-hx)<T&&Math.abs(p.y-hy)<T)return k;
+  return null;
+}
+
+// ══════════════════════════════════════════
+// THEME / COLORS
+// ══════════════════════════════════════════
+function setTH(el){document.querySelectorAll('.tc').forEach(c=>c.classList.remove('act'));el.classList.add('act');S.th=el.dataset.t;draw();}
+function onCC(){
+  S.th='custom';document.querySelectorAll('.tc').forEach(c=>c.classList.toggle('act',c.dataset.t==='custom'));
+  S.cc={b1:document.getElementById('cbg1').value,b2:document.getElementById('cbg2').value,g1:document.getElementById('cg1').value,g2:document.getElementById('cg2').value,tx:document.getElementById('ctx').value,ac:document.getElementById('cac').value};
+  ['bg1','bg2','g1','g2','tx','ac'].forEach(k=>{const e=document.getElementById('s'+k);if(e)e.style.background=document.getElementById('c'+k).value;});draw();
+}
+function onGrd(){
+  S.gradA=document.getElementById('cgra').value;S.gradB=document.getElementById('cgrb').value;
+  document.getElementById('sgra').style.background=S.gradA;document.getElementById('sgrb').style.background=S.gradB;
+  document.getElementById('gp').style.background=`linear-gradient(90deg,${S.gradA},${S.gradB})`;draw();
+}
+// BG Crop state
+let bgcmImg=null,bgcmScale=1;
+let bgcmFr={x:0,y:0,w:100,h:100}; // crop frame in canvas coords
+let bgcmDrag=null,bgcmDS={x:0,y:0},bgcmDF={x:0,y:0,w:0,h:0};
+
+function setBGI(file){
+  if(!file)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const img=new Image();
+    img.onload=()=>{
+      const cardS=SZ[S.sz];
+      // チェキテーマの場合は写真エリアのARに合わせる
+      const isCk=S.th==='cheki'||S.th==='cheki_bw';
+      let targetAR;
+      if(isCk){
+        const isPortrait=cardS.h>cardS.w;
+        const topR=isPortrait?0.09:0.12,botR=isPortrait?0.18:0.24,sideR=0.04;
+        const photoW=cardS.w*(1-sideR*2);
+        const photoH=cardS.h*(1-topR-botR);
+        targetAR=photoW/photoH;
+      } else {
+        targetAR=cardS.w/cardS.h;
+      }
+      const imgAR=img.naturalWidth/img.naturalHeight;
+      const arDiff=Math.abs(targetAR-imgAR);
+      if(arDiff>0.07){
+        openBGCM(img,targetAR,isCk);
+      } else {
+        S.bgImg=img;draw();
+        toast(isCk?'✓ チェキ写真エリアに背景を設定しました':'✓ 背景画像を設定しました');
+      }
+    };
+    img.src=ev.target.result;
+  };
+  r.readAsDataURL(file);
+}
+
+function openBGCM(img,targetAR,isCheki=false){
+  bgcmImg=img;
+  const maxW=Math.min(window.innerWidth-28,560);
+  const maxH=Math.min(window.innerHeight-280,460);
+  const imgAR=img.naturalWidth/img.naturalHeight;
+  let cW=maxW,cH=Math.round(maxW/imgAR);
+  if(cH>maxH){cH=maxH;cW=Math.round(maxH*imgAR);}
+  cW=Math.max(cW,100);cH=Math.max(cH,100);
+  bgcmScale=cW/img.naturalWidth;
+
+  const bgcv=document.getElementById('bgcm-cv');
+  bgcv.width=cW;bgcv.height=cH;
+  const bx=bgcv.getContext('2d');
+  bx.drawImage(img,0,0,cW,cH);
+
+  // Init crop frame: centered with target AR
+  let fw,fh;
+  if(targetAR>=1){// landscape card
+    fw=Math.round(cW*.9);fh=Math.round(fw/targetAR);
+    if(fh>cH){fh=Math.round(cH*.9);fw=Math.round(fh*targetAR);}
+  } else {// portrait card
+    fh=Math.round(cH*.9);fw=Math.round(fh*targetAR);
+    if(fw>cW){fw=Math.round(cW*.9);fh=Math.round(fw/targetAR);}
+  }
+  bgcmFr={x:Math.round((cW-fw)/2),y:Math.round((cH-fh)/2),w:fw,h:fh,ar:targetAR};
+  bgcmUpdateFrame();
+
+  const cardS=SZ[S.sz];
+  const cardS2=SZ[S.sz];
+  document.getElementById('bgcm-hint').textContent=
+    isCheki
+      ? `📸 チェキの写真エリア比率に合わせてトリミングします`
+      : `カード比率 ${cardS2.mmW}×${cardS2.mmH}mm に合わせてトリミングします`;
+
+  document.getElementById('bgcm').style.display='flex';
+  setupBGCMDrag(bgcv);
+}
+
+function bgcmUpdateFrame(){
+  const fr=document.getElementById('bgcm-fr');
+  const f=bgcmFr;
+  fr.style.left=f.x+'px';fr.style.top=f.y+'px';
+  fr.style.width=f.w+'px';fr.style.height=f.h+'px';
+}
+
+function bgcmReset(){
+  const bgcv=document.getElementById('bgcm-cv');
+  const cW=bgcv.width,cH=bgcv.height,ar=bgcmFr.ar;
+  let fw,fh;
+  if(ar>=1){fw=Math.round(cW*.9);fh=Math.round(fw/ar);if(fh>cH){fh=Math.round(cH*.9);fw=Math.round(fh*ar);}}
+  else{fh=Math.round(cH*.9);fw=Math.round(fh*ar);if(fw>cW){fw=Math.round(cW*.9);fh=Math.round(fw/ar);}}
+  bgcmFr={...bgcmFr,x:Math.round((cW-fw)/2),y:Math.round((cH-fh)/2),w:fw,h:fh};
+  bgcmUpdateFrame();
+}
+
+function setupBGCMDrag(bgcv){
+  const fr=document.getElementById('bgcm-fr');
+  const handles={
+    'bgch-tl':'tl','bgch-tr':'tr','bgch-bl':'bl','bgch-br':'br'
+  };
+  const getP=e=>{
+    const t2=e.touches?e.touches[0]:e;
+    const rect=bgcv.getBoundingClientRect();
+    return {x:t2.clientX-rect.left,y:t2.clientY-rect.top};
+  };
+
+  // Frame drag (move)
+  const frStart=e=>{
+    if(e.target!==fr)return;
+    e.preventDefault();
+    const p=getP(e);
+    bgcmDrag='move';bgcmDS={x:p.x,y:p.y};bgcmDF={...bgcmFr};
+    document.addEventListener('mousemove',frMove,{passive:false});
+    document.addEventListener('touchmove',frMove,{passive:false});
+    document.addEventListener('mouseup',frEnd);document.addEventListener('touchend',frEnd);
+  };
+  const frMove=e=>{
+    e.preventDefault();
+    if(!bgcmDrag)return;
+    const p=getP(e);
+    const dx=p.x-bgcmDS.x,dy=p.y-bgcmDS.y;
+    const cW=bgcv.width,cH=bgcv.height;
+    if(bgcmDrag==='move'){
+      bgcmFr.x=Math.max(0,Math.min(cW-bgcmFr.w,bgcmDF.x+dx));
+      bgcmFr.y=Math.max(0,Math.min(cH-bgcmFr.h,bgcmDF.y+dy));
+    } else {
+      // Corner resize — maintain AR
+      const ar=bgcmFr.ar;
+      let nw=bgcmDF.w,nh=bgcmDF.h,nx=bgcmDF.x,ny=bgcmDF.y;
+      if(bgcmDrag==='br'){nw=Math.max(40,bgcmDF.w+dx);nh=Math.round(nw/ar);}
+      else if(bgcmDrag==='bl'){nw=Math.max(40,bgcmDF.w-dx);nh=Math.round(nw/ar);nx=bgcmDF.x+bgcmDF.w-nw;}
+      else if(bgcmDrag==='tr'){nw=Math.max(40,bgcmDF.w+dx);nh=Math.round(nw/ar);ny=bgcmDF.y+bgcmDF.h-nh;}
+      else if(bgcmDrag==='tl'){nw=Math.max(40,bgcmDF.w-dx);nh=Math.round(nw/ar);nx=bgcmDF.x+bgcmDF.w-nw;ny=bgcmDF.y+bgcmDF.h-nh;}
+      // Clamp
+      nx=Math.max(0,nx);ny=Math.max(0,ny);
+      if(nx+nw>cW)nw=cW-nx;if(ny+nh>cH)nh=cH-ny;
+      bgcmFr={...bgcmFr,x:nx,y:ny,w:nw,h:nh};
+    }
+    bgcmUpdateFrame();
+  };
+  const frEnd=()=>{
+    bgcmDrag=null;
+    document.removeEventListener('mousemove',frMove);document.removeEventListener('touchmove',frMove);
+    document.removeEventListener('mouseup',frEnd);document.removeEventListener('touchend',frEnd);
+  };
+  fr.addEventListener('mousedown',frStart);fr.addEventListener('touchstart',frStart,{passive:false});
+
+  // Corner handles
+  Object.entries(handles).forEach(([id,dir])=>{
+    const h=document.getElementById(id);if(!h)return;
+    const hStart=e=>{
+      e.preventDefault();e.stopPropagation();
+      const p=getP(e);
+      bgcmDrag=dir;bgcmDS={x:p.x,y:p.y};bgcmDF={...bgcmFr};
+      document.addEventListener('mousemove',frMove,{passive:false});
+      document.addEventListener('touchmove',frMove,{passive:false});
+      document.addEventListener('mouseup',frEnd);document.addEventListener('touchend',frEnd);
+    };
+    h.addEventListener('mousedown',hStart);h.addEventListener('touchstart',hStart,{passive:false});
+  });
+}
+
+function applyBGCM(){
+  if(!bgcmImg)return;
+  const bgcv=document.getElementById('bgcm-cv');
+  const f=bgcmFr;
+  // Convert canvas coords back to image coords
+  const sx=Math.round(f.x/bgcmScale),sy=Math.round(f.y/bgcmScale);
+  const sw=Math.round(f.w/bgcmScale),sh=Math.round(f.h/bgcmScale);
+  // Render cropped region to new canvas
+  const out=document.createElement('canvas');
+  out.width=sw;out.height=sh;
+  out.getContext('2d').drawImage(bgcmImg,sx,sy,sw,sh,0,0,sw,sh);
+  const cropped=new Image();
+  cropped.onload=()=>{S.bgImg=cropped;draw();toast('✓ 背景画像をトリミングして設定しました');};
+  cropped.src=out.toDataURL('image/jpeg',0.92);
+  closeBGCM();
+}
+
+function closeBGCM(){
+  document.getElementById('bgcm').style.display='none';
+  bgcmImg=null;bgcmDrag=null;
+}
+function apFont(btn){document.querySelectorAll('.fc').forEach(b=>b.classList.remove('act'));btn.classList.add('act');const l=S.layers.find(x=>x.id===S.selId);if(l&&l.type==='text'){l.font=btn.dataset.f;draw();renderPP();}}
+
+// ══════════════════════════════════════════
+// ZOOM
+// ══════════════════════════════════════════
+function zoom(d){S.zoom=Math.max(.05,Math.min(5,S.zoom+d));apZ();}
+function fitZ(){const a=document.getElementById('cw');S.zoom=Math.min((a.clientWidth-24)/cv.width,(a.clientHeight-24)/cv.height);apZ();}
+function apZ(){const w=document.getElementById('cwp');w.style.width=cv.width*S.zoom+'px';w.style.height=cv.height*S.zoom+'px';cv.style.width='100%';cv.style.height='100%';document.getElementById('zl').textContent=Math.round(S.zoom*100)+'%';}
+
+function setMode(m){S.mode=m;document.getElementById('bsel').classList.toggle('act',m==='select');document.getElementById('btxt').classList.toggle('act',m==='text');cv.style.cursor=m==='text'?'crosshair':'default';}
+function tsec(hd){const bd=hd.nextElementSibling;bd.classList.toggle('col');hd.querySelector('span').textContent=bd.classList.contains('col')?'▸':'▾';}
+
+// ══════════════════════════════════════════
+// MOBILE NAV
+// ══════════════════════════════════════════
+function mNav(target,idx){
+  const sl=document.getElementById('sidebar-l'),sr=document.getElementById('sidebar-r');
+  for(let i=0;i<5;i++)document.getElementById('mn'+i).classList.toggle('act',i===idx);
+  if(target==='canvas'){sl.classList.remove('open');sr.classList.remove('open');return;}
+  if(target==='right'){sl.classList.remove('open');sr.classList.add('open');return;}
+  sr.classList.remove('open');sl.classList.add('open');
+  const secIdx={left:0,text:4,theme:5}[target]??0;
+  setTimeout(()=>{const secs=sl.querySelectorAll('.sec');if(secs[secIdx])secs[secIdx].scrollIntoView({behavior:'smooth',block:'start'});},60);
+}
+
+// ══════════════════════════════════════════
+// PRINT PREVIEW
+// ══════════════════════════════════════════
+const A4MM={w:210,h:297};
+const CARD_MM={meishi_h:{w:91,h:55},meishi_v:{w:55,h:91},cheki:{w:62,h:86},square:{w:62,h:62}};
+
+function bestGrid(cW,cH,mg=8,gp=3){
+  const usW=A4MM.w-mg*2,usH=A4MM.h-mg*2;
+  let best={cols:1,rows:1,n:1};
+  for(let c=1;c<=8;c++)for(let r=1;r<=12;r++){
+    const tw=c*cW+(c-1)*gp,th=r*cH+(r-1)*gp;
+    if(tw<=usW&&th<=usH&&c*r>best.n)best={cols:c,rows:r,n:c*r};
+  }
+  return best;
+}
+
+function parseLayout(layout,cW,cH){
+  if(layout==='1')return{cols:1,rows:1};
+  if(layout==='2x1')return{cols:2,rows:1};
+  if(layout==='2x2')return{cols:2,rows:2};
+  if(layout==='2x5')return{cols:2,rows:5};
+  if(layout==='3x3')return{cols:3,rows:3};
+  return bestGrid(cW,cH);
+}
+
+function switchPT(tab){
+  document.getElementById('pt-home').classList.toggle('act',tab==='home');
+  document.getElementById('pt-cvs').classList.toggle('act',tab==='cvs');
+  document.getElementById('pt-home-panel').style.display=tab==='home'?'':'none';
+  document.getElementById('pt-cvs-panel').style.display=tab==='cvs'?'':'none';
+}
+
+function openPP(){
+  const prev=S.selId;S.selId=null;draw();
+  printImg=cv.toDataURL('image/png');
+  S.selId=prev;draw();
+  document.getElementById('pm').style.display='flex';
+  buildPP();
+}
+
+function buildPP(){
+  const sheet=document.getElementById('pmsheet');
+  const layout=document.getElementById('pm-layout').value;
+  const cut=document.getElementById('pm-cut').classList.contains('on');
+  const cardKey=Object.keys(CARD_MM).find(k=>k===S.sz)||'meishi_h';
+  const cW=CARD_MM[cardKey].w,cH=CARD_MM[cardKey].h;
+  const g=parseLayout(layout,cW,cH);
+  const cols=g.cols,rows=g.rows;
+
+  const mg=8,gp=3;
+  const usW=A4MM.w-mg*2,usH=A4MM.h-mg*2;
+  const totW=cols*cW+(cols-1)*gp,totH=rows*cH+(rows-1)*gp;
+  const fits=totW<=usW&&totH<=usH;
+  const startX=mg+(usW-totW)/2,startY=mg+(usH-totH)/2;
+
+  const sc=Math.min(310/(A4MM.w*3.78),450/(A4MM.h*3.78));
+  const px=mm=>Math.round(mm*3.78*sc);
+  sheet.style.width=px(A4MM.w)+'px';sheet.style.height=px(A4MM.h)+'px';sheet.innerHTML='';
+
+  for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+    const x=startX+c*(cW+gp),y=startY+r*(cH+gp);
+    const card=document.createElement('div');
+    card.style.cssText=`position:absolute;left:${px(x)}px;top:${px(y)}px;width:${px(cW)}px;height:${px(cH)}px;overflow:hidden;`;
+    if(cut)card.style.outline='1px dashed rgba(0,0,0,.3)';
+    const img=document.createElement('img');img.src=printImg;
+    img.style.cssText='width:100%;height:100%;display:block;object-fit:fill';
+    card.appendChild(img);sheet.appendChild(card);
+  }
+  document.getElementById('pminfo').innerHTML=
+    `A4 1枚に <strong style="color:var(--acc2)">${cols}列×${rows}行＝${cols*rows}枚</strong> ／ ${cW}×${cH}mm`+
+    (fits?'':' <span style="color:var(--pink)">⚠ はみ出す可能性あり</span>');
+}
+
+function doPrint(){
+  const layout=document.getElementById('pm-layout').value;
+  const cut=document.getElementById('pm-cut').classList.contains('on');
+  const cardKey=Object.keys(CARD_MM).find(k=>k===S.sz)||'meishi_h';
+  let cW=CARD_MM[cardKey].w,cH=CARD_MM[cardKey].h;
+  const g=parseLayout(layout,cW,cH);
+  const cols=g.cols,rows=g.rows;
+  const mg=8,gp=3;
+  const usW=A4MM.w-mg*2,usH=A4MM.h-mg*2;
+  const startX=mg+(usW-cols*cW-(cols-1)*gp)/2;
+  const startY=mg+(usH-rows*cH-(rows-1)*gp)/2;
+
+  let cards='';
+  for(let r2=0;r2<rows;r2++)for(let c2=0;c2<cols;c2++){
+    const x=(startX+c2*(cW+gp)).toFixed(2),y=(startY+r2*(cH+gp)).toFixed(2);
+    cards+=`<div style="position:absolute;left:${x}mm;top:${y}mm;width:${cW}mm;height:${cH}mm;overflow:hidden;box-sizing:border-box;${cut?'outline:0.4pt dashed #bbb;':''}">`+
+      `<img src="${printImg}" style="width:100%;height:100%;display:block;object-fit:fill"></div>`;
+  }
+
+  const html=`<!DOCTYPE html><html><head><meta charset="UTF-8">
+  <title>CosCard 印刷</title>
+  <style>
+    *{margin:0;padding:0;box-sizing:border-box}
+    @page{size:A4 portrait;margin:0}
+    html,body{width:210mm;height:297mm;background:white}
+    #sheet{position:relative;width:210mm;height:297mm;background:white;overflow:hidden}
+    .info{display:none}
+    @media screen{
+      body{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;min-height:100vh;background:#888;padding:20px;gap:16px}
+      #sheet{box-shadow:0 4px 20px rgba(0,0,0,.4)}
+      .info{display:block;color:#fff;font-family:sans-serif;font-size:13px;text-align:center;line-height:1.6;max-width:400px}
+      .pbtn{display:inline-block;padding:12px 28px;background:#c77dff;color:#fff;border:none;border-radius:10px;font-size:15px;cursor:pointer;font-family:sans-serif;margin-top:4px}
+    }
+    @media print{.info,.pbtn{display:none!important}}
+  </style>
+  </head><body>
+  <div class="info">
+    <p>✅ A4・縦向き・余白なし・100%で印刷してください</p>
+    <p style="margin-top:6px;font-size:11px;opacity:.8">Safariの場合：右上の共有ボタン → 「プリント」<br>または下のボタンを押してください</p>
+    <button class="pbtn" onclick="window.print()">🖨 印刷する</button>
+  </div>
+  <div id="sheet">${cards}</div>
+  </body></html>`;
+
+  // Open in new window — works on iPad Safari
+  const win=window.open('','_blank');
+  if(win){
+    win.document.write(html);
+    win.document.close();
+    // Auto-trigger print after load
+    win.onload=()=>{setTimeout(()=>win.print(),500);};
+  } else {
+    // Popup blocked → fallback to same-window print
+    const pd2=document.getElementById('pd');
+    pd2.innerHTML=`<style>@page{size:A4 portrait;margin:0}body{margin:0}</style><div style="position:relative;width:210mm;height:297mm;background:white;overflow:hidden">${cards}</div>`;
+    document.getElementById('pm').style.display='none';
+    setTimeout(()=>window.print(),300);
+  }
+}
+
+// ══════════════════════════════════════════
+// SAVE / LOAD
+// ══════════════════════════════════════════
+let svMode='save';
+function openSave(mode){
+  svMode=mode;
+  document.getElementById('smtitle').textContent=mode==='save'?'💾 セーブ — スロット選択':'📂 ロード — スロット選択';
+  const sl=document.getElementById('sslots');sl.innerHTML='';
+  for(let i=0;i<5;i++){
+    const raw=localStorage.getItem(`ccp6_${i}`),data=raw?JSON.parse(raw):null;
+    const d=document.createElement('div');d.className='ss';
+    if(data){d.innerHTML=`<img class="sst" src="${data.th||''}"><div style="flex:1"><div style="font-size:12px">スロット${i+1}：${data.nm||'無題'}</div><div style="font-size:10px;color:var(--mut)">${data.dt||''}</div></div><span style="font-size:10px;color:${mode==='save'?'var(--mut)':'var(--cyan)'}">${mode==='save'?'上書':'読込'}</span>`;}
+    else{d.innerHTML=`<div class="sst"></div><div style="flex:1"><div style="font-size:12px">スロット${i+1}</div><div style="font-size:10px;color:var(--mut);font-style:italic">空き</div></div><span style="font-size:10px;color:var(--mut)">${mode==='save'?'保存':'—'}</span>`;}
+    d.addEventListener('click',()=>{if(mode==='save')saveSlot(i);else if(data)loadSlot(i);});
+    sl.appendChild(d);
+  }
+  document.getElementById('sm').classList.add('open');
+}
+
+function saveSlot(i){
+  const prevSel=S.selId;S.selId=null;draw();
+  let thumb='';
+  try{
+    const tc=document.createElement('canvas');
+    tc.width=180;tc.height=Math.round(180*cv.height/cv.width);
+    tc.getContext('2d').drawImage(cv,0,0,tc.width,tc.height);
+    thumb=tc.toDataURL('image/jpeg',.4);
+  }catch(e){thumb='';}
+  S.selId=prevSel;draw();
+  const layers=S.layers.map(l=>{
+    const c={...l,img:null};
+    // Only keep src if it's a data URL (external URLs cause security issues)
+    if(c.type==='image'&&c.src&&!c.src.startsWith('data:'))c.src='';
+    return c;
+  });
+  const data={nm:S.layers.find(l=>l.type==='text')?.text?.slice(0,12)||'無題',dt:new Date().toLocaleString('ja-JP'),th:thumb,
+    sz:S.sz,theme:S.th,bgs:S.bgImg?S.bgImg.src:null,sns:S.sns,show:S.show,cc:S.cc,gA:S.gradA,gB:S.gradB,
+    qrfg:document.getElementById('cqrf').value,qrbg:document.getElementById('cqrb').value,
+    qrPos:JSON.parse(JSON.stringify(S.qr.pos)),qrSz:S.qr.sz,layers,
+    togs:{glow:tog('tglow'),deco:tog('tdeco'),glit:tog('tglit'),dot:tog('tdot'),grd:tog('tgrd'),qrt:tog('tqrt'),qrfr:tog('tqrfr')},
+    frameStyle:document.getElementById('frame-style').value,frCol:document.getElementById('cfrc').value,frW:document.getElementById('frw-sl').value};
+  try{localStorage.setItem(`ccp6_${i}`,JSON.stringify(data));toast('✓ スロット'+(i+1)+'に保存');}
+  catch(e){toast('⚠ 容量超過 — 画像を小さく');}
+  document.getElementById('sm').classList.remove('open');
+}
+
+async function loadSlot(i){
+  const raw=localStorage.getItem(`ccp6_${i}`);if(!raw)return;
+  const data=JSON.parse(raw);
+  S.sz=data.sz||'meishi_h';S.th=data.theme||'sakura';
+  S.sns={...data.sns};S.show={...data.show};S.cc={...(data.cc||{})};
+  S.gradA=data.gA||'#ffffff';S.gradB=data.gB||'#ff9ec8';
+  if(data.qrPos)S.qr.pos={...data.qrPos};if(data.qrSz)S.qr.sz=data.qrSz;
+  S.layers=[];
+  for(const l of data.layers||[]){if(l.type==='image'&&l.src){const img=await ldI(l.src);S.layers.push({...l,img});}else S.layers.push({...l});}
+  if(data.bgs){const img=await ldI(data.bgs);S.bgImg=img;}else S.bgImg=null;
+  if(data.togs)Object.entries(data.togs).forEach(([k,v])=>{const el=document.getElementById('t'+k);if(el){v?el.classList.add('on'):el.classList.remove('on');}});
+  ['tw','ig','tt','ca'].forEach(k=>{const el=document.getElementById('i'+k),te2=document.getElementById('t'+k);if(el){el.value=S.sns[k]||'';el.style.display=S.show[k]?'block':'none';}if(te2){S.show[k]?te2.classList.add('on'):te2.classList.remove('on');}});
+  document.querySelectorAll('.tc').forEach(c=>c.classList.toggle('act',c.dataset.t===S.th));
+  if(data.qrfg)document.getElementById('cqrf').value=data.qrfg;
+  if(data.qrbg)document.getElementById('cqrb').value=data.qrbg;
+  if(data.frameStyle)document.getElementById('frame-style').value=data.frameStyle;
+  if(data.frCol){document.getElementById('cfrc').value=data.frCol;document.getElementById('sfrc').style.background=data.frCol;}
+  if(data.frW)document.getElementById('frw-sl').value=data.frW;
+  apSz();renderLL();renderThumbs();renderPP();draw();fitZ();
+  document.getElementById('sm').classList.remove('open');
+  toast('✓ 読み込みました');
+  ['tw','ig','tt','ca'].forEach(k=>{if(S.show[k]&&S.sns[k])schedQR(k,S.sns[k]);});
+}
+function ldI(src){return new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src=src;});}
+
+// ══════════════════════════════════════════
+// EXPORT
+// ══════════════════════════════════════════
+function dlPrintPNG(){
+  // Render A4 layout to a canvas and save as PNG — best for iPad
+  const layout=document.getElementById('pm-layout').value;
+  const cut=document.getElementById('pm-cut').classList.contains('on');
+  const cardKey=Object.keys(CARD_MM).find(k=>k===S.sz)||'meishi_h';
+  let cW=CARD_MM[cardKey].w,cH=CARD_MM[cardKey].h;
+  let cols=2,rows=5;
+  if(layout==='1'){cols=1;rows=1;}
+  else if(layout==='2x1'){cols=2;rows=1;}
+  else if(layout==='2x5'){cols=2;rows=5;}
+  else if(layout==='2x2'){cols=2;rows=2;}
+  else if(layout==='3x3'){cols=3;rows=3;}
+
+  const DPI=300;
+  const mmToPx=mm=>Math.round(mm*DPI/25.4);
+  const A4W=mmToPx(210),A4H=mmToPx(297);
+  const mg=mmToPx(8),gp=mmToPx(3);
+  const cardPxW=mmToPx(cW),cardPxH=mmToPx(cH);
+  const totW=cols*cardPxW+(cols-1)*gp,totH=rows*cardPxH+(rows-1)*gp;
+  const startX=Math.round((A4W-totW)/2),startY=Math.round((A4H-totH)/2);
+
+  const outCanvas=document.createElement('canvas');
+  outCanvas.width=A4W;outCanvas.height=A4H;
+  const oc=outCanvas.getContext('2d');
+  oc.fillStyle='white';oc.fillRect(0,0,A4W,A4H);
+
+  const cardImg=new Image();
+  cardImg.onload=()=>{
+    for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+      const x=startX+c*(cardPxW+gp),y=startY+r*(cardPxH+gp);
+      oc.drawImage(cardImg,x,y,cardPxW,cardPxH);
+      if(cut){oc.strokeStyle='rgba(0,0,0,.25)';oc.lineWidth=2;oc.strokeRect(x,y,cardPxW,cardPxH);}
+    }
+    // Add crop marks
+    if(cut){
+      oc.strokeStyle='rgba(0,0,0,.3)';oc.lineWidth=1;oc.setLineDash([4,4]);
+      // horizontal lines
+      for(let r=0;r<=rows;r++){
+        const y=r===0?startY:startY+r*(cardPxH+gp)-gp/2;
+        oc.beginPath();oc.moveTo(0,startY+r*(cardPxH+(r>0?gp:0))-(r>0&&r<rows?gp/2:0));
+      }
+      oc.setLineDash([]);
+    }
+    showImgOverlay(outCanvas.toDataURL('image/png'));
+  };
+  cardImg.src=printImg;
+}
+
+function dlPNG(){
+  const prev=S.selId;S.selId=null;draw();
+  let dataUrl;
+  try{dataUrl=cv.toDataURL('image/png');}
+  catch(e){S.selId=prev;draw();toast('⚠ 画像の取得に失敗しました（セキュリティエラー）');return;}
+  S.selId=prev;draw();
+  const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(/Macintosh/.test(navigator.userAgent)&&'ontouchend' in document);
+  const isSafari=/^((?!chrome|android).)*safari/i.test(navigator.userAgent);
+  if(isIOS||isSafari){
+    showImgOverlay(dataUrl);
+  } else {
+    const a=document.createElement('a');a.download='coscard.png';a.href=dataUrl;a.click();
+    toast('✓ 保存しました');
+  }
+}
+function showImgOverlay(dataUrl){
+  const ov=document.createElement('div');
+  ov.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:2000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px;overflow:auto';
+  ov.innerHTML=`
+    <div style="color:var(--acc2,#e0aaff);font-family:'Shippori Mincho',serif;font-size:15px;letter-spacing:.05em">✦ 画像を保存</div>
+    <div style="background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:12px 16px;font-size:13px;color:#fff;line-height:1.9;max-width:360px;text-align:left">
+      <div style="color:#ffd166;font-weight:700;margin-bottom:6px">📱 iPhone / iPad の場合</div>
+      下の画像を <strong>長押し</strong> →「写真に保存」<br>
+      または「共有...」→「画像を保存」
+    </div>
+    <img src="${dataUrl}" style="max-width:min(100%,480px);max-height:55vh;border-radius:10px;box-shadow:0 8px 32px rgba(0,0,0,.6);display:block">
+    <button onclick="this.closest('div[style]').remove()" style="padding:12px 32px;background:#c77dff;color:#fff;border:none;border-radius:10px;font-size:14px;cursor:pointer;font-family:inherit;font-weight:700">✕ 閉じる</button>`;
+  document.body.appendChild(ov);
+}
+
+// ══════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════
+let toastT;
+function toast(msg){clearTimeout(toastT);const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');toastT=setTimeout(()=>t.classList.remove('show'),2600);}
+
+// ══════════════════════════════════════════
+// DRAG & DROP + KEYBOARD
+// ══════════════════════════════════════════
+const dz3=document.getElementById('dropz');
+dz3.addEventListener('dragover',e=>{e.preventDefault();dz3.classList.add('drag');});
+dz3.addEventListener('dragleave',()=>dz3.classList.remove('drag'));
+dz3.addEventListener('drop',e=>{e.preventDefault();dz3.classList.remove('drag');onPF(e.dataTransfer.files);});
+
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo();return;}
+  if((e.ctrlKey||e.metaKey)&&(e.key==='y'||(e.shiftKey&&e.key==='z'))){e.preventDefault();redo();return;}
+  if(['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName))return;
+  if(e.key==='Delete'||e.key==='Backspace'){delSel();pushSnap();}
+  if(e.key==='Escape'){S.selId=null;qrDrag.on=false;draw();renderLL();renderPP();updOT();}
+  if(e.key==='t')setMode(S.mode==='text'?'select':'text');
+  if(S.selId){
+    const l=S.layers.find(x=>x.id===S.selId);
+    if(l){const step=e.shiftKey?20:3;
+      if(e.key==='ArrowLeft'){l.x-=step;e.preventDefault();}if(e.key==='ArrowRight'){l.x+=step;e.preventDefault();}
+      if(e.key==='ArrowUp'){l.y-=step;e.preventDefault();}if(e.key==='ArrowDown'){l.y+=step;e.preventDefault();}
+      draw();renderPP();}
+  }
+});
+
+window.addEventListener('resize',()=>fitZ());
+init();
+</script>
+</body>
+</html>
